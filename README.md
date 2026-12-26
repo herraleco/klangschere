@@ -12,7 +12,7 @@ Mit der Klangschere schneidest du Ton und Videos unter Windows. Sie ist für ges
 2. Doppelklicke die Datei.
 3. Windows warnt dich beim ersten Start wahrscheinlich: „Der Computer wurde durch Windows geschützt“. Das liegt daran, dass die Datei keine digitale Unterschrift hat. Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“. Mach das nur, wenn du die Datei von dieser Seite geladen hast.
 
-Du brauchst Windows 10 oder 11 mit 64 Bit.
+Du brauchst Windows 10 oder 11 mit 64 Bit. Was sich geändert hat, steht unter [Was ist neu?](CHANGELOG.md).
 
 ## Die ersten Schritte
 
