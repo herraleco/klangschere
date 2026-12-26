@@ -1,0 +1,844 @@
+/* Klangschere, Copyright © 2026 herraleco · SPDX-License-Identifier: GPL-3.0-or-later */
+/* Farben (hell und dunkel), Knöpfe, Startseite und Satz-Editor. Der Mehrspur-Editor steht in spuren.css */
+
+@property --grund {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --flaeche {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --leise {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --linie {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --akzent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --zart {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --warn {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --rot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+@property --spur {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #888;
+}
+
+:root {
+  color-scheme: light dark;
+  --grund: light-dark(#f4f6f5,#101615);
+  --flaeche: light-dark(#fff,#1a2221);
+  --text: light-dark(#1b2624,#e6ecea);
+  --leise: light-dark(#5a6967,#9fb0ad);
+  --linie: light-dark(#d8dfdd,#303c3a);
+  --akzent: light-dark(#0f766e,#4fc4b6);
+  --zart: light-dark(#e2f1ee,#1f3a36);
+  --warn: light-dark(#9a5200,#f0b561);
+  --rot: light-dark(#b3261e,#ff9a90);
+  --spur: light-dark(#e9eeec,#151d1c);
+  --akzent-text: light-dark(#fff,#08211e);
+  --warn-f: light-dark(#fdf0dc,#3a2c14);
+  --auf-rot: light-dark(#fff,#2b0603);
+}
+
+:root[data-farben=hell] {
+  color-scheme: light;
+}
+
+:root[data-farben=dunkel] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none!important;
+}
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--text);
+  font: 16px/1.5 "Segoe UI",system-ui,sans-serif;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--linie);
+  background: var(--flaeche);
+  border-radius: 8px;
+  padding: .4rem .8rem;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--akzent);
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+button.haupt {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  border-color: var(--akzent);
+  font-weight: 600;
+}
+
+button.still {
+  border-color: transparent;
+  background: none;
+  color: var(--leise);
+}
+
+:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+select,
+input[type=text],
+input[type=number],
+textarea {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: .45rem .6rem;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: .25rem;
+}
+
+small,
+.leise {
+  color: var(--leise);
+  font-size: .9rem;
+  font-weight: 400;
+}
+
+header {
+  display: flex;
+  gap: .6rem 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: .7rem 1.2rem;
+  background: var(--flaeche);
+  border-bottom: 1px solid var(--linie);
+}
+
+header h1 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+header .rest {
+  margin-left: auto;
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#zieh {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb,var(--grund) 82%,transparent);
+  border: 4px dashed var(--akzent);
+  font-size: 1.6rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+main {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 1.4rem 1.2rem;
+}
+
+main.breit {
+  max-width: 1360px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(300px,420px);
+  gap: 1.6rem;
+  align-items: start;
+}
+
+.kasten {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 0 0 .7rem;
+}
+
+.reihe {
+  display: flex;
+  gap: .8rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.reihe>.w {
+  flex: 1 1 200px;
+}
+
+.reihe select,
+.reihe input[type=text] {
+  width: 100%;
+}
+
+.kopf {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.kopf input {
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-color: transparent;
+  background: none;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.kopf input:hover,
+.kopf input:focus {
+  border-color: var(--linie);
+  background: var(--flaeche);
+}
+
+#arbeit {
+  max-width: none;
+  padding: .5rem 1.2rem 0;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 62px);
+}
+
+#arbeit[hidden] {
+  display: none;
+}
+
+.kopf {
+  margin-bottom: .6rem;
+}
+
+.oben {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 1rem;
+  align-items: start;
+  flex: 1;
+}
+
+.oben.mitvideo {
+  grid-template-columns: minmax(0,1fr) minmax(260px,380px);
+}
+
+#satzfeld {
+  padding: .8rem 1rem;
+  margin-bottom: .8rem;
+}
+
+#s-text {
+  resize: none;
+  overflow: hidden;
+  font-size: 1.1rem;
+  flex: 1 1 300px;
+  width: auto;
+}
+
+.zeile {
+  display: flex;
+  gap: .5rem .7rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.zeile+.zeile {
+  margin-top: .6rem;
+}
+
+.bogen {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 250px;
+  gap: 1rem;
+  margin-top: .7rem;
+}
+
+#kurve {
+  width: 100%;
+  height: 225px;
+  display: block;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.regler label {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: .95rem;
+}
+
+.regler input[type=range] {
+  width: 100%;
+  accent-color: var(--akzent);
+  display: block;
+  margin: 0;
+}
+
+.regler .enden {
+  display: flex;
+  justify-content: space-between;
+  color: var(--leise);
+  font-size: .82rem;
+  margin-bottom: .15rem;
+  line-height: 1.2;
+}
+
+.gruppe {
+  display: inline-flex;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.gruppe button {
+  border: 0;
+  border-radius: 0;
+  padding: .25rem .55rem;
+  font-size: .9rem;
+  background: none;
+}
+
+.gruppe button+button {
+  border-left: 1px solid var(--linie);
+}
+
+.gruppe :focus-visible {
+  outline-offset: -3px;
+}
+
+#roh {
+  margin: 0 0 .5rem;
+}
+
+#roh summary {
+  margin-bottom: .35rem;
+}
+
+#roh .zeile {
+  margin: .35rem 0 0;
+}
+
+#roh button {
+  padding: .3rem .7rem;
+}
+
+#rohrolle {
+  overflow-x: scroll;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--flaeche);
+}
+
+#rohinnen {
+  height: 62px;
+}
+
+#rohbild {
+  position: sticky;
+  left: 0;
+  display: block;
+  height: 62px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+button.nimmt {
+  background: var(--rot);
+  border-color: var(--rot);
+  color: var(--auf-rot);
+}
+
+.szene {
+  margin: 0 0 1rem;
+}
+
+.szene b {
+  display: block;
+  font-size: .9rem;
+  color: var(--akzent);
+  margin-bottom: .1rem;
+}
+
+.szene p {
+  margin: .15rem 0;
+}
+
+.szene i {
+  color: var(--leise);
+  font-size: .95rem;
+}
+
+.gruppe button[aria-pressed=true] {
+  background: var(--zart);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--akzent);
+}
+
+.klang {
+  white-space: nowrap;
+}
+
+.fass button {
+  padding: .2rem .5rem;
+  margin-right: .25rem;
+}
+
+.fass button[aria-pressed=true] {
+  border-color: var(--akzent);
+  background: var(--zart);
+  font-weight: 600;
+}
+
+.hinweis {
+  color: var(--warn);
+  font-size: .92rem;
+  margin-top: .5rem;
+}
+
+#fortschritt {
+  background: var(--zart);
+  border-radius: 10px;
+  padding: .4rem .9rem;
+  margin-bottom: .6rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+#fortschritt progress {
+  flex: 1;
+  accent-color: var(--akzent);
+  min-width: 80px;
+}
+
+#warnung {
+  background: var(--warn-f);
+  color: var(--warn);
+  border-radius: 10px;
+  padding: .4rem .9rem;
+  margin-bottom: .6rem;
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#warnung span {
+  flex: 1 1 240px;
+}
+
+#schnitt {
+  position: sticky;
+  bottom: 0;
+  background: var(--grund);
+  padding: .5rem 0 .7rem;
+  z-index: 3;
+}
+
+#schnitt .zeile {
+  margin-bottom: .45rem;
+  gap: .4rem .5rem;
+}
+
+#schnitt button {
+  padding: .35rem .7rem;
+}
+
+#zeit {
+  font-variant-numeric: tabular-nums;
+  min-width: 8.5rem;
+  text-align: center;
+}
+
+#rolle {
+  overflow-x: scroll;
+  overflow-y: hidden;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--flaeche);
+}
+
+#rolle:focus-visible {
+  outline: 3px solid var(--akzent);
+}
+
+#innen {
+  height: 150px;
+}
+
+#leiste-bild {
+  position: sticky;
+  left: 0;
+  display: block;
+  height: 150px;
+  touch-action: none;
+}
+
+.trenn {
+  width: 1px;
+  height: 1.6rem;
+  background: var(--linie);
+}
+
+label.haken {
+  font-weight: 400;
+  margin: 0;
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+  white-space: nowrap;
+  font-size: .95rem;
+}
+
+#pausenfeld input {
+  width: 5rem;
+  padding: .25rem .4rem;
+}
+
+#videokasten {
+  position: static;
+  margin-bottom: .8rem;
+}
+
+video {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+  display: block;
+  max-height: 38vh;
+}
+
+dialog {
+  border: 1px solid var(--linie);
+  border-radius: 14px;
+  background: var(--flaeche);
+  color: var(--text);
+  width: min(760px,95vw);
+  padding: 1.3rem 1.4rem;
+  max-height: 94vh;
+}
+
+dialog::backdrop {
+  background: #0008;
+}
+
+.reiter {
+  display: flex;
+  gap: .4rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.reiter button[aria-pressed=true] {
+  background: var(--zart);
+  border-color: var(--akzent);
+  font-weight: 600;
+}
+
+.vorlesen {
+  font-size: 1.25rem;
+  line-height: 1.6;
+  background: var(--grund);
+  border-radius: 10px;
+  padding: .9rem 1.1rem;
+  margin: .7rem 0;
+  overflow-y: auto;
+  max-height: 52vh;
+}
+
+.pegel {
+  height: .6rem;
+  background: var(--linie);
+  border-radius: 9px;
+  overflow: hidden;
+  flex: 1 1 90px;
+  min-width: 90px;
+  max-width: 260px;
+}
+
+.pegel i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--akzent);
+}
+
+#meldung {
+  position: fixed;
+  left: 50%;
+  top: 4.6rem;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--grund);
+  padding: .6rem 1.1rem;
+  border-radius: 10px;
+  z-index: 9;
+  max-width: min(92vw,640px);
+}
+
+#meldung.fehler {
+  background: var(--rot);
+  color: var(--auf-rot);
+}
+
+.klangraster {
+  display: grid;
+  grid-template-columns: minmax(260px,1fr) minmax(300px,1.3fr);
+  gap: .3rem 1.6rem;
+  margin-top: .6rem;
+}
+
+#kl-regler {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .3rem 1.2rem;
+  align-content: start;
+}
+
+#kl-bild {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+}
+
+#kl-werte {
+  margin-top: .4rem;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.feld {
+  background: var(--zart);
+  border-radius: 10px;
+  padding: .35rem .8rem;
+}
+
+.feld input[type=number] {
+  width: 4.6rem;
+  padding: .2rem .4rem;
+}
+
+.messen {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 170px 190px;
+  gap: .5rem;
+  margin-bottom: .4rem;
+}
+
+.messen canvas {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: var(--flaeche);
+}
+
+#ueber {
+  cursor: pointer;
+  touch-action: none;
+}
+
+@media(max-width:900px) {
+  .klangraster {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .messen {
+    grid-template-columns: minmax(0,1fr) 150px;
+  }
+  #live {
+    display: none!important;
+  }
+}
+
+.modell {
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  padding: .7rem 1rem;
+  margin-top: .7rem;
+}
+
+.modell.an {
+  border-color: var(--akzent);
+}
+
+.modell progress {
+  width: 100%;
+  accent-color: var(--akzent);
+}
+
+.modell p {
+  margin: .25rem 0;
+}
+
+.marke {
+  background: var(--zart);
+  border-radius: 6px;
+  padding: .05rem .5rem;
+  font-size: .88rem;
+}
+
+a {
+  color: var(--akzent);
+}
+
+.block>summary {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.block>summary small {
+  margin-left: .6rem;
+}
+
+.probe {
+  border-top: 1px solid var(--linie);
+  padding-top: .7rem;
+  margin-top: .8rem;
+}
+
+.probe>summary {
+  color: var(--text);
+  font-weight: 600;
+}
+
+#ton-text {
+  font-size: 1.5rem;
+  line-height: 1.5;
+  margin: .3rem 0;
+}
+
+#p1-text {
+  white-space: pre-line;
+}
+
+.werte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
+  gap: .5rem;
+  margin: .6rem 0;
+}
+
+.werte div {
+  background: var(--grund);
+  border-radius: 8px;
+  padding: .45rem .7rem;
+}
+
+.werte b,
+.werte small {
+  display: block;
+}
+
+#s-ki select,
+#s-ki input {
+  padding: .25rem .45rem;
+}
+
+#s-ki button {
+  padding: .3rem .7rem;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--leise);
+}
+
+p {
+  margin: .4rem 0;
+}
+
+@media(max-width:900px) {
+  .oben.mitvideo,
+  .bogen {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

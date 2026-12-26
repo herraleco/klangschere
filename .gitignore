@@ -1,0 +1,20 @@
+# Umgebung und Bau
+.venv/
+build/
+dist/
+__pycache__/
+# Tests arbeiten mit Kopien eigener Aufnahmen, die gehören nicht ins Netz
+tests/
+# Falls jemand hier drin arbeitet
+stimmen-ausgabe/
+projekte/
+stimmen/
+*.wav
+*.mp4
+*.m4a
+*.mp3
+*.flac
+*.ogg
+*.auf
+dist2/
+build2/

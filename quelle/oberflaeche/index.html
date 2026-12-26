@@ -1,0 +1,622 @@
+<!doctype html>
+<!-- Klangschere, Copyright © 2026 herraleco · SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Klangschere</title>
+    <link rel="icon" href="/o/logo-klein.svg">
+    <link rel="stylesheet" href="/o/aussehen.css">
+    <link rel="stylesheet" href="/o/spuren.css">
+    <link rel="stylesheet" href="/o/prompter.css">
+    <script>if(localStorage.farben)document.documentElement.dataset.farben=localStorage.farben</script>
+  </head>
+  <body>
+    <header>
+      <h1><img class="logo" src="/o/logo.svg" alt="">Klangschere</h1>
+      <span class="leise">Alles bleibt auf deinem Rechner.</span>
+      <div class="rest">
+        <span class="leise" id="h-ordner"></span>
+        <button id="k-farben" class="still" title="Hell oder dunkel" data-z="mond" aria-label="Hell oder dunkel"></button>
+        <button id="k-ordnerwahl">Arbeitsordner …</button>
+        <button id="k-oeffnen" title="Strg+O" hidden>Datei öffnen</button>
+        <button id="k-start" hidden>Zur Übersicht</button>
+      </div>
+    </header>
+    <main id="start">
+      <div class="buehne">
+        <h2>Was möchtest du machen?</h2>
+        <p>Such dir eine Aufgabe aus oder zieh Dateien einfach ins Fenster. Deine Originale bleiben immer unverändert.</p>
+        <canvas id="st-welle" aria-hidden="true"></canvas>
+      </div>
+      <div class="karten">
+        <button class="karte" id="ablage" style="--f:#0d9488">
+          <i data-z="schere"></i>
+          <b>Ton schneiden</b>
+          <span><span id="ab-text">Aufnahme öffnen, Versprecher raus, Pausen kürzen, Rauschen entfernen</span></span>
+        </button>
+        <button class="karte" id="t-video" style="--f:#3b82f6">
+          <i data-z="film"></i>
+          <b>Video schneiden</b>
+          <span>Bild und Ton zusammen schneiden, Musik drunterlegen, als MP4 speichern</span>
+        </button>
+        <button class="karte" id="t-podcast" style="--f:#8b5cf6">
+          <i data-z="podcast"></i>
+          <b>Podcast bauen</b>
+          <span>Spuren für zwei Stimmen und Musik. Die Musik wird leiser, sobald jemand spricht</span>
+        </button>
+        <button class="karte" id="t-aufnahme" style="--f:#e11d62">
+          <i data-z="mikro"></i>
+          <b>Aufnehmen</b>
+          <span>Mit dem Mikrofon sprechen, auf Wunsch mit Teleprompter, und gleich weiterbearbeiten</span>
+        </button>
+        <button class="karte" id="t-text" style="--f:#d97706">
+          <i data-z="text"></i>
+          <b>Text einsprechen</b>
+          <span>Du liest vor, auch vom Teleprompter. Die App ordnet die Sätze zu und sortiert Versprecher aus</span>
+        </button>
+        <button class="karte" id="k-klonen" style="--f:#5b8c1a">
+          <i data-z="klonen"></i>
+          <b>Stimme klonen</b>
+          <span>Zusatz mit KI: Text von deiner nachgemachten Stimme sprechen lassen</span>
+        </button>
+        <button class="karte" id="t-lehr" style="--f:#0891b2">
+          <i data-z="lehr"></i>
+          <b>Lehrvideo vertonen</b>
+          <span>Fertige Drehbücher einsprechen und als Video bauen</span>
+        </button>
+      </div>
+      <section id="alte" hidden>
+        <div class="abschnitt">
+          <h2>Weiterarbeiten</h2>
+        </div>
+        <div id="liste-projekte"></div>
+      </section>
+      <p class="leise" id="w-ordner" style="margin-top:1.6rem"></p>
+      <p class="leise"><span id="fassung"></span>
+        · <button class="still" id="k-lehr" style="padding:0" title="Nur für Lehrvideos, die mit eigenen Drehbüchern gebaut werden">Ordner mit Drehbüchern …</button>
+        · <button class="still" id="k-lizenzen" style="padding:0" title="Lizenztexte öffnen">Freie Software (GPL), ohne Gewähr</button></p>
+    </main>
+    <main id="spuren" hidden>
+      <div class="sp-oben">
+        <button id="sp-heim" title="Zur Übersicht">‹ Übersicht</button>
+        <input type="text" id="sp-name" maxlength="60" aria-label="Name des Projekts">
+        <small id="sp-gesp" role="status"></small>
+        <span class="mitte"></span>
+        <button id="sp-undo" data-z="zurueck" aria-label="Rückgängig"></button>
+        <button id="sp-redo" data-z="vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"></button>
+        <button id="sp-dazu" data-z="datei" title="Ton, Musik oder Video dazuladen (Strg+O)">Datei dazu</button>
+        <button id="sp-hilfe" data-z="tasten" title="Alle Tasten (F1)" aria-label="Tasten"></button>
+        <button id="sp-export" class="haupt" data-z="raus" title="Fertige Datei speichern (Strg+E)">Exportieren</button>
+      </div>
+      <div class="sp-werk" role="toolbar" aria-label="Werkzeuge">
+        <button id="sp-schere" data-z="schere" title="Am Zeiger teilen (S)">Teilen</button>
+        <button id="sp-weg" data-z="weg" title="Auswahl löschen (Entf)">Löschen</button>
+        <button id="sp-behalten" data-z="behalten" title="Nur den markierten Bereich behalten (Strg+T)"><span class="lang">Zuschneiden</span></button>
+        <span class="trenn"></span>
+        <button id="sp-pausen" data-z="pause" title="Lange Sprechpausen finden und kürzen">Pausen kürzen</button>
+        <button id="sp-besser" data-z="zauber" title="Rauschen, Klang und Lautstärke einer Spur">Stimme verbessern</button>
+        <button id="sp-kurve" data-z="kurve" title="Lautstärke mit Punkten malen (K)">Lautstärkekurve</button>
+        <button id="sp-marke" data-z="marke" title="Marke oder Kapitel setzen (M)">Marke</button>
+        <span class="mitte" style="flex:1"></span>
+        <button id="sp-ripple" data-z="ripple" title="Lücken beim Löschen schließen"><span class="lang">Lücken schließen</span></button>
+        <button id="sp-alle" data-z="kette" title="Alle Spuren gemeinsam schneiden, außer feste"><span class="lang">Alle Spuren</span></button>
+        <button id="sp-raster" data-z="raster" title="Einrasten an Kanten und Marken" aria-label="Einrasten"></button>
+        <button id="sp-spektrum" data-z="spektrum" title="Spektrum statt Welle zeigen" aria-label="Spektrum"></button>
+      </div>
+      <div class="sp-mitte">
+        <div id="sp-koepfe">
+          <div id="sp-kopfinnen"></div>
+        </div>
+        <div id="sp-buehne">
+          <div id="sp-rolle">
+            <div id="sp-innen"><canvas id="sp-bild" aria-label="Zeitleiste"></canvas></div>
+          </div>
+          <canvas id="sp-drauf" aria-hidden="true"></canvas>
+          <div id="sp-leer"><b>Hier ist noch nichts</b><span class="leise">Zieh Dateien hierher oder nimm etwas auf.</span>
+            <div class="knoepfe">
+              <button id="sp-leerdatei" class="haupt">Datei wählen</button>
+              <button id="sp-leerrec">● Aufnehmen</button>
+            </div>
+          </div>
+        </div>
+        <aside id="sp-seite">
+          <div id="sp-videofeld" hidden><video id="sp-video" muted playsinline preload="auto"></video></div>
+          <div id="sp-feld"></div></aside>
+      </div>
+      <div class="sp-unten">
+        <div><span id="sp-zeit">0:00,0</span><span id="sp-dauer"></span><canvas id="sp-pegel" title="Pegel links und rechts" aria-hidden="true"></canvas></div>
+        <div><button id="sp-anfang" class="rund" data-z="anfang" title="Zum Anfang (Pos1)" aria-label="Zum Anfang"></button><button id="sp-spiel">▶</button><button id="sp-rec" aria-label="Aufnehmen"></button><button id="sp-loop" class="rund" data-z="schleife" title="Schleife: Bereich oder alles wiederholen (L)" aria-label="Schleife"></button>
+          <select id="sp-tempo" title="Schneller oder langsamer hören, ändert nichts an der Datei" aria-label="Hörtempo">
+            <option value="0.75">0,75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1,25×</option>
+            <option value="1.5">1,5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="rechts"><input type="range" id="sp-master" min="-24" max="12" step="0.5" title="Gesamtlautstärke. Doppelklick: 0 dB" aria-label="Gesamtlautstärke"><span id="sp-masterw"></span><span class="trenn"></span><button id="sp-minus" class="rund" title="Verkleinern (−)" aria-label="Verkleinern">−
+          </button><input type="range" id="sp-zoom" min="-2" max="9" step="0.05" aria-label="Vergrößerung"><button id="sp-plus" class="rund" title="Vergrößern (+)" aria-label="Vergrößern">+
+          </button><button id="sp-passend" title="Alles oder den Bereich zeigen (F)">Alles</button></div>
+      </div>
+      <div class="sp-fuss">
+        <span id="sp-tipp" role="status"></span>
+        <span id="sp-bereich"></span>
+        <span id="sp-rechnet" hidden></span>
+      </div>
+    </main>
+    <main id="klonen" hidden>
+      <section class="kasten">
+        <h2>Stimme klonen</h2>
+        <p>Dieser Zusatz lässt Texte von einer nachgemachten Stimme sprechen. Dafür brauchst du ein Sprachmodell, also KI. Es gehört nicht zur App und wird nur geladen, wenn du es hier auswählst. Danach läuft alles auf deinem Rechner, ohne Internet.</p>
+        <p class="leise">Klone nur deine eigene Stimme oder die von jemandem, der ausdrücklich zugestimmt hat. Sag dazu, dass die Stimme künstlich ist, wenn du so etwas veröffentlichst.</p>
+      </section>
+      <details class="kasten block" id="kb-modelle">
+        <summary>1. Sprachmodell <small class="leise" id="ks-modelle"></small></summary>
+        <p id="ki-karte"></p>
+        <div id="ki-modelle"></div>
+        <p class="leise" id="ki-ort"></p>
+        <div class="zeile">
+          <button id="ki-ordner">Anderer Ordner …</button>
+          <button id="ki-vorhanden" title="Wenn ein passendes Modell mit seiner Umgebung schon auf dem Rechner liegt">Vorhandenes Modell benutzen …</button>
+          <button id="ki-aus" class="still" title="Beendet das Modell. Beim nächsten Satz startet es wieder">Grafikkarte freigeben</button>
+        </div>
+      </details>
+      <details class="kasten block" id="kb-stimmen">
+        <summary>2. Stimmen <small class="leise" id="ks-stimmen"></small></summary>
+        <div class="reihe" style="margin-top:.6rem">
+          <div class="w"><label for="st-liste">Stimme</label>
+            <select id="st-liste"></select>
+          </div>
+          <div class="w" id="st-neuname"><label for="st-name">Name der neuen Stimme</label><input type="text" id="st-name" maxlength="60" autocomplete="off"></div>
+          <audio id="st-ton" controls hidden style="flex:2 1 260px;height:2.4rem"></audio>
+          <button id="st-weg" class="still" hidden>Löschen</button>
+        </div>
+        <div class="zeile" style="margin-top:.6rem">
+          <button id="st-projekt" title="Nimmt gut erkannte Sätze aus einer Aufnahme, die du schon hast">Aus einem Projekt nehmen</button>
+          <button id="st-ordner" title="Kopiert Stimmen, die schon als Ordner vorliegen">Vorhandene Stimme übernehmen …</button>
+        </div>
+        <div class="zeile" id="pw-zeile" hidden>
+          <select id="pw" aria-label="Projekt" style="flex:1"></select>
+          <button class="haupt" id="pw-los">Stimme daraus anlegen</button>
+        </div>
+        <div id="st-werte"></div>
+        <details class="probe" id="p1">
+          <summary>Sprechprobe 1: Sprachfluss</summary>
+          <p class="leise">Ruhiger Raum ohne Hall, etwa 20 cm vom Mikrofon. Lies den Text so, wie du ihn jemandem erzählen würdest. Daraus lernt die App dein Tempo, deine Pausen und deine Satzmelodie.</p>
+          <div class="vorlesen" id="p1-text"></div>
+          <div class="zeile">
+            <button class="haupt" id="p1-rec">● Aufnehmen</button>
+            <div class="pegel" id="p1-pegel"><i></i></div>
+            <span class="leise" id="p1-zeit"></span>
+            <button id="p1-datei" class="still">Datei wählen</button>
+          </div>
+          <p id="p1-meld" role="status"></p>
+        </details>
+        <details class="probe" id="p2" hidden>
+          <summary>Sprechprobe 2: Tonlagen (freiwillig)</summary>
+          <p class="leise">Acht kurze Texte, jeder in einer anderen Stimmung. Lies den Text, warte kurz und drück „Weiter“. Verhaspelt? „Noch mal“ löscht nur den aktuellen Text.</p>
+          <div id="ton-karte" hidden><b id="ton-name"></b>
+            <div id="ton-text"></div>
+            <p class="leise" id="ton-hinweis"></p>
+          </div>
+          <div class="zeile">
+            <button class="haupt" id="p2-rec">● Aufnehmen</button>
+            <button id="p2-nochmal" hidden>Noch mal</button>
+            <button id="p2-ab" class="still" hidden>Abbrechen</button>
+            <div class="pegel" id="p2-pegel"><i></i></div>
+            <span class="leise" id="p2-zeit"></span>
+            <button id="p2-datei" class="still">Datei wählen</button>
+          </div>
+          <details style="margin-top:.5rem">
+            <summary>Alle acht Texte ansehen</summary>
+            <div id="ton-alle"></div>
+          </details>
+          <p id="p2-meld" role="status"></p>
+        </details>
+        <details class="probe" id="st-erfinden" hidden>
+          <summary>Eine Stimme erfinden</summary>
+          <p class="leise">Beschreibe die Stimme auf Englisch, Deutsch versteht das Modell hier schlecht. Das Ergebnis ist jedes Mal anders.</p>
+          <label for="e-b">Beschreibung</label><input type="text" id="e-b" style="width:100%" value="A friendly young woman, warm natural voice, calm pace">
+          <div class="reihe" style="margin-top:.7rem">
+            <div class="w"><label for="e-name">Name</label><input type="text" id="e-name" value="Erfundene Frau"></div>
+            <button id="e-los" class="haupt">Stimme erfinden</button>
+          </div>
+          <p id="e-meld" role="status"></p>
+        </details>
+      </details>
+      <details class="kasten block" id="kb-text">
+        <summary>3. Text sprechen lassen</summary>
+        <div id="sp-filmz" style="margin-top:.6rem"><label for="sp-film">Was soll gesprochen werden?</label>
+          <select id="sp-film" style="width:100%"></select>
+        </div>
+        <textarea id="sp-text" rows="7" aria-label="Text" style="margin-top:.6rem" placeholder="Text hier einfügen. Eine Leerzeile macht eine längere Pause."></textarea>
+        <div class="reihe" style="margin-top:.7rem">
+          <div class="w"><label for="sp-stimme">Stimme</label>
+            <select id="sp-stimme"></select>
+          </div>
+          <div class="w"><label for="sp-ton">Tonfall</label>
+            <select id="sp-ton"></select>
+          </div>
+          <button id="sp-los" class="haupt">Sprechen lassen</button>
+        </div>
+        <p class="hinweis" id="sp-fehlt" hidden></p>
+        <p class="leise">Danach schneidest du wie bei einer eigenen Aufnahme.</p>
+        <details class="probe">
+          <summary>Aussprache und Feineinstellungen</summary>
+          <label for="aussprache" style="margin-top:.5rem">Falsch gesprochene Wörter</label><textarea id="aussprache" rows="3" placeholder="Wort = Schreibweise, je Zeile eins. Zum Beispiel: Chemie = Schemie"></textarea>
+          <div class="reihe regler" style="margin-top:.5rem">
+            <div class="w"><label for="sp-cfg">Nähe zur Vorlage <span id="sp-cfgw"></span></label><input type="range" id="sp-cfg" min="1" max="3" step="0.1"></div>
+            <div class="w"><label for="sp-stufen">Rechenschritte <span id="sp-stufenw"></span></label><input type="range" id="sp-stufen" min="5" max="30" step="1"></div>
+          </div>
+          <small>Diese zwei Regler wirken nur bei VoxCPM2.</small>
+        </details>
+      </details>
+    </main>
+    <main id="arbeit" hidden>
+      <div class="kopf">
+        <input type="text" id="name" aria-label="Name des Projekts" maxlength="60">
+        <span class="klang"><span class="leise" id="kl-t">Klang</span>
+          <span class="gruppe" id="klang" role="group" aria-labelledby="kl-t">
+            <button data-k="aus" title="So, wie du es aufgenommen hast">Original</button>
+            <button data-k="klar" title="Weniger Rauschen, klarere Stimme, gleichmäßige Lautstärke">Klarer</button>
+            <button data-k="stark" title="Wie Klarer, nur kräftiger. Gut bei viel Rauschen">Stark</button>
+            <button id="k-klang" aria-expanded="false" title="Automatisch verbessern oder selbst einstellen">Einstellen …</button>
+          </span></span>
+        <button id="k-spuren" title="Als Mehrspur-Projekt weiterbearbeiten: Musik dazu, frei schneiden, Podcast bauen">In den Mehrspur-Editor</button>
+        <button id="k-weitere">Weitere Aufnahme</button>
+        <button id="k-video">Video dazu öffnen</button>
+        <span class="gruppe">
+          <button id="k-speichern" title="Als WAV in den Arbeitsordner, volle Qualität">Ton speichern</button>
+          <button id="k-m4a" title="Als kleine M4A-Datei in den Arbeitsordner">als M4A</button>
+        </span>
+        <button id="k-bau" class="haupt">Video bauen</button>
+        <button id="k-ordner" class="still">Ordner öffnen</button>
+      </div>
+      <div id="fortschritt" role="status" hidden><span id="f-text"></span><progress id="f-balken"></progress><button id="k-stopp" hidden>Anhalten</button></div>
+      <div id="kialt" class="feld zeile" style="margin-bottom:.6rem" hidden>
+        <span style="flex:1"></span>
+        <button class="haupt" id="k-kialt">Jetzt sprechen</button>
+      </div>
+      <div id="warnung" hidden><span></span><button class="haupt" id="k-pruefen">Nächste Stelle</button></div>
+      <section class="kasten" id="klangfeld" aria-label="Klang einstellen" hidden>
+        <div class="zeile">
+          <b>Klang</b>
+          <button class="haupt" id="kl-auto" title="Misst deinen Ton und stellt alles passend ein, nach festen Regeln und ohne KI">✦ Automatisch verbessern</button>
+          <label class="haken">
+            <input type="checkbox" id="kl-pausen">dabei lange Pausen kürzen
+          </label>
+          <button class="still" id="kl-zu" style="margin-left:auto" aria-label="Klang schließen">✕</button>
+        </div>
+        <div class="klangraster">
+          <div class="regler" id="kl-regler"></div>
+          <div><canvas id="kl-bild" aria-label="Klangbild vorher und nachher"></canvas>
+            <div class="zeile" id="kl-werte"></div>
+            <p class="leise" id="kl-bericht" role="status"></p>
+          </div>
+        </div>
+      </section>
+      <div class="oben" id="oben">
+        <section class="kasten" id="satzfeld" aria-label="Ausgewählter Satz">
+          <div class="zeile">
+            <button id="s-vor" aria-label="Satz davor">‹</button>
+            <b id="s-nr"></b>
+            <button id="s-nach" aria-label="Nächster Satz">›</button>
+            <textarea id="s-text" rows="1" aria-label="Untertitel des Satzes" title="So steht der Satz als Untertitel im Video. Hast du etwas anders gesagt, ändere ihn hier. // trennt zwei Untertitel, die nacheinander kommen."></textarea>
+          </div>
+          <div class="zeile">
+            <button id="s-spiel" class="haupt">▶ Satz</button>
+            <button id="s-neu" title="Nur diesen Satz noch einmal aufnehmen">● Neu einsprechen</button>
+            <div class="pegel" id="s-pegel" hidden><i></i></div>
+            <span id="s-fass" class="fass"></span>
+            <button class="still" id="s-weg" title="Der Satz kommt nicht ins Video">Weglassen</button>
+          </div>
+          <div class="zeile feld" id="s-ki" hidden>
+            <small>Geklonte Stimme</small>
+            <select id="s-kistimme" aria-label="Stimme"></select>
+            <select id="s-kiton" aria-label="Tonfall"></select>
+            <input type="text" id="s-kieigen" aria-label="Eigene Anweisung auf Englisch" placeholder="oder auf Englisch: whispering" style="width:15rem">
+            <button id="s-kilos" title="Spricht den Satz dreimal und wählt den passendsten Versuch">↻ Sprechen lassen</button>
+            <button id="s-ein" class="still">+ Satz danach</button>
+          </div>
+          <div class="zeile" id="s-einz" hidden>
+            <input type="text" id="s-eint" style="flex:1" placeholder="Neuer Satz, dann Enter" aria-label="Neuer Satz"></div>
+          <div class="hinweis zeile" id="s-hinweis" hidden>
+            <span></span>
+            <button id="s-ok" style="padding:.2rem .6rem">✓ Passt so</button>
+          </div>
+          <p class="leise" id="s-lang" hidden>Dieses Stück ist lang. Tonhöhe und Tempo kannst du ändern, wenn du es unten mit „An Pausen teilen“ aufteilst.</p>
+          <div class="bogen" id="bogen">
+            <div><canvas id="kurve" aria-label="Tonkurve. Mit der Maus an den Punkten ziehen, oder die Schieberegler daneben benutzen."></canvas><small>Zieh an den Punkten: nach oben wird die Stimme höher, nach unten tiefer. Klick auf die Linie setzt einen Punkt, Doppelklick entfernt ihn.</small></div>
+            <div class="regler">
+              <label for="r-ende">Satzende <span id="w-ende"></span></label><input type="range" id="r-ende" min="-14" max="14" step="0.5">
+              <div class="enden">
+                <span>↘ Aussage</span>
+                <span>Frage ↗</span>
+              </div>
+              <div class="gruppe" role="group" aria-label="Satzende einstellen" style="margin-bottom:.3rem">
+                <button data-e="-4">Aussage</button>
+                <button data-e="0.5">Geht weiter</button>
+                <button data-e="6">Frage</button>
+              </div>
+              <label for="r-lage">Stimmlage <span id="w-lage"></span></label><input type="range" id="r-lage" min="-6" max="6" step="0.5">
+              <div class="enden">
+                <span>tiefer</span>
+                <span>höher</span>
+              </div>
+              <label for="r-melodie">Melodie <span id="w-melodie"></span></label><input type="range" id="r-melodie" min="0.2" max="2" step="0.05">
+              <div class="enden">
+                <span>gleichförmig</span>
+                <span>lebhaft</span>
+              </div>
+              <label for="r-tempo">Tempo <span id="w-tempo"></span></label><input type="range" id="r-tempo" min="0.7" max="1.4" step="0.02">
+              <div class="enden">
+                <span>langsamer</span>
+                <span>schneller</span>
+              </div>
+              <div class="zeile">
+                <button id="r-weg" style="padding:.25rem .55rem;font-size:.9rem">Zurücksetzen</button>
+                <label class="haken">
+                  <input type="checkbox" id="vorspielen" checked>gleich anhören
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+        <aside id="videokasten" class="kasten" hidden><video id="video" muted playsinline preload="auto"></video>
+          <p class="leise" id="v-name"></p>
+          <div class="zeile">
+            <button class="haupt" id="k-vertonen">Video mit Ton speichern</button>
+            <button class="still" id="k-videoweg">Schließen</button>
+          </div>
+          <p class="leise" id="v-info"></p></aside>
+      </div>
+      <details id="roh" open>
+        <summary>Ganze Aufnahme (Grau ist nicht im Video)</summary>
+        <div id="rohrolle" tabindex="0" aria-label="Ganze Aufnahme">
+          <div id="rohinnen"><canvas id="rohbild"></canvas></div>
+        </div>
+        <div class="zeile">
+          <select id="rohwahl" aria-label="Aufnahme" hidden></select>
+          <button id="roh-spiel" disabled>▶ Stelle anhören</button>
+          <button id="roh-nimm" disabled>Für diesen Satz nehmen</button>
+          <small class="leise">Klick auf ein Stück wählt es aus, Ziehen markiert eine eigene Stelle.</small>
+        </div>
+      </details>
+      <section id="schnitt" aria-label="Zeitleiste">
+        <div class="zeile">
+          <button class="haupt" id="k-spiel" title="Leertaste">▶ Abspielen</button>
+          <span id="zeit" class="leise"></span>
+          <span class="trenn"></span>
+          <button id="k-schnitt" title="Taste S: schneidet am Zeiger">✂ Schneiden</button>
+          <button id="k-weg" title="Entf: entfernt das gewählte Stück, die gewählte Pause oder den markierten Bereich">Entfernen</button>
+          <button id="k-stille" aria-expanded="false" title="Sucht alle Sprechpausen und kürzt sie auf Wunsch">Pausen finden</button>
+          <button id="k-teilen" title="Macht aus jedem Sprechstück ein eigenes Stück, das du einzeln verschieben, umbenennen und verändern kannst">An Pausen teilen</button>
+          <button id="k-hierher" title="Schiebt das gewählte Stück so, dass es am Zeiger beginnt">An den Zeiger</button>
+          <button id="k-z" title="Strg+Z" aria-label="Rückgängig">↶</button>
+          <button id="k-v" title="Strg+Y" aria-label="Wiederholen">↷</button>
+          <span class="trenn"></span>
+          <span id="pausenfeld"><label class="haken">Pause
+              <input type="number" id="pause" min="0" step="0.05">s
+            </label></span>
+          <span class="leise">Alle Pausen</span>
+          <span class="gruppe">
+            <button data-p="0.8">kürzer</button>
+            <button data-p="1.25">länger</button>
+            <button data-p="" title="Pausen zwischen den Sätzen wieder so, wie du sie gesprochen hast">wie gesprochen</button>
+          </span>
+          <label class="haken" title="Aus: Nur das gezogene Stück bewegt sich">
+            <input type="checkbox" id="mit" checked>Rest rückt mit
+          </label>
+        </div>
+        <div class="zeile feld" id="stillefeld" hidden>
+          <b>Pausen finden</b>
+          <label class="haken">ab
+            <input type="number" id="st-ab" min="0.1" max="10" step="0.1" value="0.6">s
+          </label>
+          <label class="haken">kürzen auf
+            <input type="number" id="st-auf" min="0" max="10" step="0.05" value="0.4">s
+          </label>
+          <label class="haken" title="Links gilt nur echte Stille als Pause, rechts auch Atmen und leise Stellen">Empfindlich
+            <input type="range" id="st-fein" min="-1" max="1" step="0.1" value="0" style="width:90px;accent-color:var(--akzent)"></label>
+          <span id="st-info" class="leise" role="status"></span>
+          <button class="haupt" id="st-tun" disabled>Kürzen</button>
+          <button class="still" id="st-zu" aria-label="Pausen finden schließen">✕</button>
+        </div>
+        <div class="messen">
+          <canvas id="ueber" aria-label="Überblick über den ganzen Ton. Klick springt dorthin."></canvas>
+          <canvas id="live" aria-hidden="true"></canvas>
+          <canvas id="pegel" aria-hidden="true"></canvas>
+        </div>
+        <div id="rolle" tabindex="0" aria-label="Zeitleiste. Leertaste spielt ab, S schneidet, Entf entfernt, Pfeiltasten bewegen den Zeiger.">
+          <div id="innen"><canvas id="leiste-bild"></canvas></div>
+        </div>
+        <div class="zeile" style="margin:.35rem 0 0">
+          <small class="leise">Stück ziehen = verschieben · Rand ziehen = kürzen oder wieder aufziehen · ins Lineal klicken = Zeiger setzen · Umschalt + Ziehen = Bereich markieren</small>
+          <span class="gruppe" id="ansicht" role="group" aria-label="Ansicht der Zeitleiste" style="margin-left:auto">
+            <button data-a="welle">Welle</button>
+            <button data-a="spektrum">Spektrum</button>
+            <button data-a="beides">Beides</button>
+          </span>
+          <label class="haken">Zoom
+            <input type="range" id="zoom" min="0" max="100" value="45" style="width:110px;accent-color:var(--akzent)"></label>
+        </div>
+      </section>
+    </main>
+    <dialog id="d-neu" aria-labelledby="neu-t">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <h2 id="neu-t">Text einsprechen</h2>
+        <button class="still" id="neu-zu" aria-label="Schließen">✕</button>
+      </div>
+      <div class="reiter" id="arten" hidden>
+        <button data-art="frei"></button>
+        <button data-art="text"></button>
+        <button data-art="film"></button>
+      </div>
+      <div id="a-frei" hidden></div>
+      <div id="a-text" hidden><label for="text">Dein Text</label><textarea id="text" rows="6" placeholder="Text hier einfügen. Eine Leerzeile macht eine längere Pause."></textarea>
+        <p class="leise">Im nächsten Schritt liest du den Text ab oder wählst eine fertige Aufnahme. Die App ordnet sie den Sätzen zu und sortiert Versprecher aus.</p>
+      </div>
+      <div id="a-film" hidden>
+        <div id="filmwahl"><label for="film">Lehrvideo</label>
+          <select id="film" style="width:100%"></select>
+        </div>
+        <p class="leise" id="lehr-info"></p>
+      </div>
+      <div class="zeile" style="margin-top:.6rem">
+        <button id="los" class="haupt">Weiter</button>
+      </div>
+    </dialog>
+    <div id="sp-menue" hidden></div>
+    <dialog id="sp-tasten">
+      <div class="ftitel">
+        <h2>Tasten</h2>
+        <button class="still" id="sp-tastenzu" aria-label="Schließen">✕</button>
+      </div>
+      <dl class="tasten">
+        <dt><kbd>Leertaste</kbd></dt>
+        <dd>Abspielen, anhalten</dd>
+        <dt><kbd>S</kbd></dt>
+        <dd>Am Zeiger teilen</dd>
+        <dt><kbd>Entf</kbd></dt>
+        <dd>Löschen, Lücke schließen</dd>
+        <dt><kbd>Umschalt+Entf</kbd></dt>
+        <dd>Löschen, Lücke lassen</dd>
+        <dt><kbd>Q</kbd></dt>
+        <dd>Anfang bis zum Zeiger weg</dd>
+        <dt><kbd>W</kbd></dt>
+        <dd>Ab dem Zeiger weg</dd>
+        <dt><kbd>Strg+T</kbd></dt>
+        <dd>Nur Bereich behalten</dd>
+        <dt><kbd>Strg+D</kbd></dt>
+        <dd>Verdoppeln</dd>
+        <dt><kbd>Strg+C / X / V</kbd></dt>
+        <dd>Kopieren, ausschneiden, einfügen</dd>
+        <dt><kbd>Strg+Z / Y</kbd></dt>
+        <dd>Rückgängig, wiederholen</dd>
+        <dt><kbd>Strg+A</kbd></dt>
+        <dd>Alle Clips wählen</dd>
+        <dt><kbd>Esc</kbd></dt>
+        <dd>Auswahl aufheben</dd>
+        <dt><kbd>R</kbd></dt>
+        <dd>Aufnehmen, beenden</dd>
+        <dt><kbd>M</kbd></dt>
+        <dd>Marke setzen</dd>
+        <dt><kbd>L</kbd></dt>
+        <dd>Schleife an, aus</dd>
+        <dt><kbd>K</kbd></dt>
+        <dd>Lautstärkekurve</dd>
+        <dt><kbd>← →</kbd></dt>
+        <dd>0,1 s, mit Umschalt 1 s</dd>
+        <dt><kbd>Strg+← →</kbd></dt>
+        <dd>Zur nächsten Kante</dd>
+        <dt><kbd>↑ ↓</kbd></dt>
+        <dd>Spur wechseln</dd>
+        <dt><kbd>Pos1 / Ende</kbd></dt>
+        <dd>Zum Anfang, zum Ende</dd>
+        <dt><kbd>F</kbd></dt>
+        <dd>Alles oder Bereich zeigen</dd>
+        <dt><kbd>Strg+Mausrad</kbd></dt>
+        <dd>Vergrößern</dd>
+        <dt><kbd>Alt+Mausrad</kbd></dt>
+        <dd>Spuren höher, niedriger</dd>
+        <dt><kbd>Alt beim Ziehen</kbd></dt>
+        <dd>Ohne Einrasten</dd>
+      </dl>
+    </dialog>
+    <dialog id="sp-exp" aria-labelledby="x-t">
+      <div class="ftitel">
+        <h2 id="x-t">Exportieren</h2>
+        <button class="still" id="x-zu" aria-label="Schließen">✕</button>
+      </div>
+      <div id="x-formate"></div>
+      <div class="xz">
+        <div><label for="x-laut">Lautheit</label>
+          <select id="x-laut">
+            <option value="">So lassen, wie es klingt</option>
+            <option value="-16">Podcast (−16 LUFS)</option>
+            <option value="-14">YouTube (−14 LUFS)</option>
+            <option value="-23">Rundfunk (−23 LUFS)</option>
+          </select>
+        </div>
+        <div id="x-ratez"><label for="x-rate">Qualität</label>
+          <select id="x-rate">
+            <option value="128">128 kbit/s, klein</option>
+            <option value="192" selected>192 kbit/s, gut</option>
+            <option value="320">320 kbit/s, sehr gut</option>
+          </select>
+        </div>
+        <div id="x-bereichz"><label for="x-bereich">Was</label>
+          <select id="x-bereich">
+            <option value="g">Alles</option>
+            <option value="b">Nur markierter Bereich</option>
+          </select>
+        </div>
+        <div><label for="x-titel">Titel</label><input type="text" id="x-titel" maxlength="200"></div>
+        <div><label for="x-person">Von</label><input type="text" id="x-person" maxlength="200" placeholder="Name, freiwillig"></div>
+        <div id="x-einzelnz"><label class="haken" style="margin-top:1.9rem">
+            <input type="checkbox" id="x-einzeln">Jede Spur als eigene Datei
+          </label></div>
+      </div>
+      <p id="x-status" role="status"></p>
+      <progress id="x-balken" max="1" hidden></progress>
+      <div class="zeile">
+        <button id="x-los" class="haupt">Speichern unter …</button>
+        <button id="x-stopp" hidden>Abbrechen</button>
+        <button id="x-zeigen" hidden>Im Ordner zeigen</button>
+        <button id="x-messen" class="still" title="Wie laut ist es jetzt?">Lautheit messen</button>
+      </div>
+    </dialog>
+    <div id="meldung" role="alert" hidden></div>
+    <div id="zieh" hidden>Loslassen zum Öffnen</div>
+    <dialog id="d-auf" aria-labelledby="dt">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <h2 id="dt"></h2>
+        <button class="still" id="d-zu" aria-label="Schließen">✕</button>
+      </div>
+      <p id="d-info">Lies den Text in einem Rutsch vor und mach zwischen den Sätzen eine kurze Pause. Verhaspelt? Kurz warten und den ganzen Satz noch einmal sagen. Die App nimmt den letzten vollständigen Versuch.</p>
+      <div class="vorlesen" id="d-text" tabindex="0"></div>
+      <div class="zeile">
+        <button class="haupt" id="d-rec">● Aufnehmen</button>
+        <div class="pegel" id="d-pegel"><i></i></div>
+        <span class="leise" id="d-zeit"></span>
+        <button id="d-prompt" title="Der Text läuft beim Aufnehmen groß durchs Bild">Teleprompter</button>
+        <button id="d-datei">Datei wählen</button>
+        <button id="d-sicher" hidden>Aufnahme als Datei sichern</button>
+      </div>
+      <p id="d-meld" role="status"></p>
+    </dialog>
+    <dialog id="d-prompter" aria-label="Teleprompter">
+      <div id="tp-buehne">
+        <div id="tp-flaeche"></div>
+        <p id="tp-leer" hidden>Noch kein Text da.</p>
+        <div id="tp-zahl" hidden></div>
+      </div>
+      <textarea id="tp-eingabe" hidden aria-label="Text für den Teleprompter" placeholder="Text hier hineinschreiben oder einfügen. Eine neue Zeile beginnt einen neuen Absatz."></textarea>
+      <div class="tp-leiste">
+        <button class="haupt" id="tp-rec">● Aufnehmen</button>
+        <button id="tp-lauf" title="Leertaste">▶ Nur Text</button>
+        <button id="tp-zurueck" title="Einen Satz zurück (Pfeil nach oben)">↑ Satz zurück</button>
+        <button id="tp-vor" title="Einen Satz weiter (Pfeil nach unten)">↓ Satz weiter</button>
+        <button id="tp-anfang" title="Zum Anfang (Pos1)">Von vorn</button>
+        <button id="tp-text">Text ändern</button>
+        <div class="pegel" id="tp-pegel"><i></i></div>
+        <span class="leise" id="tp-rest"></span>
+        <span id="tp-stand" role="status"></span>
+        <button id="tp-zu">Schließen</button>
+      </div>
+      <div class="tp-leiste">
+        <label title="Auch mit Pfeil nach links und rechts">Tempo <input type="range" id="tp-tempo" min="60" max="220" step="5"><span id="tp-tempow"></span></label>
+        <label>Schrift <input type="range" id="tp-schrift" min="28" max="110" step="2"></label>
+        <label title="Machst du eine Pause, bleibt der Text stehen. Sprichst du weiter, läuft er weiter."><input type="checkbox" id="tp-warten"> Wartet, wenn ich still bin</label>
+        <label title="Für eine Glasscheibe vor der Kamera"><input type="checkbox" id="tp-spiegeln"> Spiegelschrift</label>
+      </div>
+    </dialog>
+    <script src="/o/werkzeug.js"></script>
+    <script src="/o/prompter.js"></script>
+    <script src="/o/klang.js"></script>
+    <script src="/o/klonen.js"></script>
+    <script src="/o/spuren.js"></script>
+    <script src="/o/start.js"></script>
+  </body>
+</html>
