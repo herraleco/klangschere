@@ -2232,6 +2232,7 @@ async function mikrofonAufnehmen(balken, zeit) {
   let b = 0;
   const r = aufnahmegeraet = {
     K,
+    horcht: null, // bekommt jeden Tonblock, der Teleprompter hört damit zu
     get pegel() {
       return b / 110;
     },
@@ -2250,6 +2251,7 @@ async function mikrofonAufnehmen(balken, zeit) {
   n.port.onmessage = e => {
     if (aufnahmegeraet !== r) return;
     K.push(e.data);
+    r.horcht?.([e.data], r.hz);
     l += e.data.length;
     let m = 0;
     for (const x of e.data) {
@@ -2371,7 +2373,12 @@ $('d-prompt').onclick = () => Teleprompter.oeffne({
   start: () => $('d-rec').onclick(),
   ende: () => $('d-rec').onclick(),
   nimmt: () => !!aufnahmegeraet,
-  pegel: () => aufnahmegeraet?.pegel || 0
+  pegel: () => aufnahmegeraet?.pegel || 0,
+  horche: f => {
+    if (aufnahmegeraet) {
+      aufnahmegeraet.horcht = f;
+    }
+  }
 });
 $('d-sicher').onclick = () => mitGesperrtemKnopf($('d-sicher'), async () => {
   const r = await api('/api/sichern/' + satzprojekt.id, ungesicherteAufnahme);

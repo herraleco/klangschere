@@ -5,7 +5,7 @@
 import json, os, subprocess, sys, threading, time
 
 NAME = 'Klangschere'
-VERSION = '2.1'
+VERSION = '2.2'
 FRUEHER = 'Stimmen-Werkzeug'  # so hieß die App bis 25.12.2026
 
 
@@ -28,19 +28,20 @@ STUMM = subprocess.CREATE_NO_WINDOW
 SCHLOSS = threading.Lock()
 
 
+POWERSHELL = [
+    os.path.join(os.environ['SystemRoot'], 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+]
+
+
 def powershell(skript, *a, zeit=900):
     """Eines der mitgelieferten Skripte ausführen (nutzt nur, was Windows mitbringt)"""
     return subprocess.run(
-        [
-            os.path.join(os.environ['SystemRoot'], 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-            '-NoProfile',
-            '-NonInteractive',
-            '-ExecutionPolicy',
-            'Bypass',
-            '-File',
-            os.path.join(SKRIPTE, skript),
-            *a,
-        ],
+        [*POWERSHELL, os.path.join(SKRIPTE, skript), *a],
         capture_output=True,
         stdin=subprocess.DEVNULL,
         creationflags=STUMM,

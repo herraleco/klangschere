@@ -44,13 +44,18 @@ Projekte und fertige Dateien liegen im Ordner „Dokumente\Klangschere“. Über
 
 ![Teleprompter: Der aktuelle Satz ist hell, die anderen sind grau](bilder/teleprompter.png)
 
-Beim Aufnehmen kann dein Text groß durchs Bild laufen. Tempo und Schriftgröße stellst du ein. Mit der Leertaste hältst du an, mit den Pfeiltasten springst du satzweise. Auf Wunsch wartet der Text, solange du still bist. Für eine Glasscheibe vor der Kamera gibt es Spiegelschrift.
+Beim Aufnehmen kann dein Text groß durchs Bild laufen. Unter „Text läuft“ wählst du, wie:
+
+- **mit meinen Worten mit:** Der Text folgt dem, was du sagst. Verhaspelst du dich, bleibt er stehen. Fängst du den Satz neu an, springt er mit zurück. Dafür hört die deutsche Spracherkennung von Windows zu. Das läuft ohne Internet und braucht keinen Download.
+- **in festem Tempo:** Du stellst die Geschwindigkeit ein. Auf Wunsch wartet der Text, solange du still bist.
+
+Mit der Leertaste hältst du an, mit den Pfeiltasten springst du satzweise. Für eine Glasscheibe vor der Kamera gibt es Spiegelschrift.
 
 ## Das solltest du wissen
 
-- **Die App ist neu.** Fassung 2.1 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind echte Mikrofone, Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
+- **Die App ist neu.** Fassung 2.2 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
 - **Fehler gefunden?** Schreib ihn unter [Issues](https://github.com/herraleco/klangschere/issues). Häng bitte keine privaten Aufnahmen an, dort kann sie jeder herunterladen.
-- **Privatsphäre:** Schneiden, Aufnehmen und Verbessern laufen ohne Internet und ohne KI. Nur der Zusatz „Stimme klonen“ lädt Dateien herunter, und nur, wenn du ihn einrichtest.
+- **Privatsphäre:** Schneiden, Aufnehmen, Teleprompter und Verbessern laufen ohne Internet und ohne KI-Modell. Nur der Zusatz „Stimme klonen“ lädt Dateien herunter, und nur, wenn du ihn einrichtest.
 - **Lädt das Fenster nicht?** Dann fehlt vielleicht WebView2 von Microsoft. Es gehört normalerweise zu Windows. Die App zeigt dir sonst, wo du es bekommst.
 
 ## Zusatz: Stimme klonen
@@ -95,6 +100,7 @@ Die Exe liegt danach in `dist`. Ohne Bauen startet die App mit `.venv\Scripts\py
 | `start.py` | Start der App |
 | `fenster.py` | Windows-Fenster, Dateiauswahl |
 | `weiche.py` | verbindet Oberfläche und Rechenteil |
+| `mithoeren.py` | hört beim Teleprompter mit und findet die Stelle im Text |
 | `umgebung.py` | Ordner, Einstellungen, Hilfsprogramme |
 | `spuren.py` | Mehrspur-Projekte: mischen, aufnehmen, exportieren |
 | `werkzeug.py` | Projekte zum Einsprechen: Sätze, Versuche, Pausen |

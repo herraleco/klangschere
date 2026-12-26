@@ -606,9 +606,15 @@
         <button id="tp-zu">Schließen</button>
       </div>
       <div class="tp-leiste">
-        <label title="Auch mit Pfeil nach links und rechts">Tempo <input type="range" id="tp-tempo" min="60" max="220" step="5"><span id="tp-tempow"></span></label>
+        <label id="tp-tempofeld" title="Auch mit Pfeil nach links und rechts">Tempo <input type="range" id="tp-tempo" min="60" max="220" step="5"><span id="tp-tempow"></span></label>
         <label>Schrift <input type="range" id="tp-schrift" min="28" max="110" step="2"></label>
-        <label title="Machst du eine Pause, bleibt der Text stehen. Sprichst du weiter, läuft er weiter."><input type="checkbox" id="tp-warten"> Wartet, wenn ich still bin</label>
+        <label>Text läuft
+          <select id="tp-art">
+            <option value="tempo">in festem Tempo</option>
+            <option value="warten">in festem Tempo, wartet bei Stille</option>
+            <option value="folgen">mit meinen Worten mit</option>
+          </select>
+        </label>
         <label title="Für eine Glasscheibe vor der Kamera"><input type="checkbox" id="tp-spiegeln"> Spiegelschrift</label>
       </div>
     </dialog>

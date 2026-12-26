@@ -76,6 +76,10 @@
   color: #fff;
 }
 
+#tp-flaeche p.dran .gesagt {
+  color: #6fd0c2;
+}
+
 #tp-flaeche b,
 #tp-flaeche i {
   display: block;

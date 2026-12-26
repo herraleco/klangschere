@@ -2419,7 +2419,8 @@ const MehrspurEditor = (() => {
         sn: 0,
         kette: Promise.resolve(),
         q: r.q,
-        erst: null
+        erst: null,
+        horcht: null // bekommt jeden Tonblock, der Teleprompter hört damit zu
       };
       zeichneSpurkoepfe();
       zeichneSeitenfeld();
@@ -2429,6 +2430,7 @@ const MehrspurEditor = (() => {
       m.n.port.onmessage = e => {
         const { t, b } = e.data;
         mikPegel(b);
+        N.horcht?.(b, HZ);
         if (mitspielen) {
           if (!wiedergabe?.seg.length) return;
           const p = hoerStelle(wiedergabe, t - m.spaet);
@@ -3289,7 +3291,12 @@ const MehrspurEditor = (() => {
       start: aufnahmeStarten,
       ende: () => aufnahmeEnde(),
       nimmt: () => !!laufendeAufnahme,
-      pegel: () => pegelSpitze
+      pegel: () => pegelSpitze,
+      horche: f => {
+        if (laufendeAufnahme) {
+          laufendeAufnahme.horcht = f;
+        }
+      }
     });
   }
 

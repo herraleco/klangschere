@@ -9,7 +9,7 @@ if um.FEST or sys.stdout is None:  # ohne schwarzes Fenster gibt es keine Ausgab
     f = os.path.join(um.LOKAL, 'protokoll.txt')
     sys.stdout = sys.stderr = open(f, 'w', encoding='utf8', buffering=1)
 try:
-    import fenster, werkzeug, spuren, ki_modelle, ki_stimmen, ki_sprechen
+    import fenster, werkzeug, spuren, ki_modelle, ki_stimmen, ki_sprechen, mithoeren
 
     werkzeug.ki_laedt = lambda: ki_modelle.LADE['laeuft']
 except Exception:
@@ -26,4 +26,5 @@ except Exception:
 if __name__ == '__main__':
     fenster.oeffne(werkzeug.beschaeftigt, werkzeug.extern)
     ki_sprechen.ende()
+    mithoeren.api_ende()
     os._exit(0)
