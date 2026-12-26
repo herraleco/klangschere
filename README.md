@@ -8,7 +8,7 @@ Mit der Klangschere schneidest du Ton und Videos unter Windows. Sie ist für ges
 
 ## Herunterladen und starten
 
-1. Öffne die [neueste Fassung](https://github.com/herraleco/klangschere/releases/latest) und lade `Klangschere.exe` herunter (etwa 54 MB).
+1. Öffne die [neueste Fassung](https://github.com/herraleco/klangschere/releases/latest) und lade `Klangschere.exe` herunter (etwa 23 MB).
 2. Doppelklicke die Datei.
 3. Windows warnt dich beim ersten Start wahrscheinlich: „Der Computer wurde durch Windows geschützt“. Das liegt daran, dass die Datei keine digitale Unterschrift hat. Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“. Mach das nur, wenn du die Datei von dieser Seite geladen hast.
 
@@ -28,6 +28,10 @@ Such dir auf der Startseite eine Aufgabe aus oder zieh eine Datei ins Fenster. D
 | beim Aufnehmen einen Text ablesen | „Aufnehmen“ wählen, dann „Mit Teleprompter …“ |
 
 Projekte und fertige Dateien liegen im Ordner „Dokumente\Klangschere“. Über „Arbeitsordner“ auf der Startseite kannst du einen anderen wählen.
+
+### Vom USB-Stick benutzen
+
+Kopier die Exe auf den Stick, starte sie dort und klicke unten auf der Startseite auf „Für USB-Stick einrichten“. Neben der Exe entsteht der Ordner „Klangschere-Daten“. Ab dem nächsten Start liegen dort Einstellungen und neue Projekte. Die Exe und dieser Ordner müssen zusammenbleiben. Beim Start entpackt sich das Programm in den Temp-Ordner des PCs und räumt ihn beim Schließen wieder auf. „Stimme klonen“ bleibt an den PC gebunden, auf dem du es eingerichtet hast.
 
 ## Was die Klangschere kann
 
@@ -53,7 +57,7 @@ Mit der Leertaste hältst du an, mit den Pfeiltasten springst du satzweise. Für
 
 ## Das solltest du wissen
 
-- **Die App ist neu.** Fassung 2.2 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
+- **Die App ist neu.** Fassung 2.3 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
 - **Fehler gefunden?** Schreib ihn unter [Issues](https://github.com/herraleco/klangschere/issues). Häng bitte keine privaten Aufnahmen an, dort kann sie jeder herunterladen.
 - **Privatsphäre:** Schneiden, Aufnehmen, Teleprompter und Verbessern laufen ohne Internet und ohne KI-Modell. Nur der Zusatz „Stimme klonen“ lädt Dateien herunter, und nur, wenn du ihn einrichtest.
 - **Lädt das Fenster nicht?** Dann fehlt vielleicht WebView2 von Microsoft. Es gehört normalerweise zu Windows. Die App zeigt dir sonst, wo du es bekommst.
@@ -101,6 +105,7 @@ Die Exe liegt danach in `dist`. Ohne Bauen startet die App mit `.venv\Scripts\py
 | `fenster.py` | Windows-Fenster, Dateiauswahl |
 | `weiche.py` | verbindet Oberfläche und Rechenteil |
 | `mithoeren.py` | hört beim Teleprompter mit und findet die Stelle im Text |
+| `filter.py` | Filter für die Tonbearbeitung, nur mit numpy |
 | `umgebung.py` | Ordner, Einstellungen, Hilfsprogramme |
 | `spuren.py` | Mehrspur-Projekte: mischen, aufnehmen, exportieren |
 | `werkzeug.py` | Projekte zum Einsprechen: Sätze, Versuche, Pausen |
@@ -113,4 +118,4 @@ Die Exe liegt danach in `dist`. Ohne Bauen startet die App mit `.venv\Scripts\py
 | `oberflaeche/prompter.js` | Teleprompter |
 | `oberflaeche/start.js`, `klonen.js` | Startseite, Stimme klonen |
 
-Namen und Kommentare sind deutsch. Einstellungen und Fehlerprotokoll der App liegen in `%LOCALAPPDATA%\Klangschere`. Das Logo zeichnet `logo.py`.
+Namen und Kommentare sind deutsch. Einstellungen und Fehlerprotokoll der App liegen in `%LOCALAPPDATA%\Klangschere`, vom USB-Stick aus in „Klangschere-Daten“. Das Logo zeichnet `logo.py`.

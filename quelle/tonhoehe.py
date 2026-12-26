@@ -4,8 +4,7 @@
 kommt aber ohne librosa und numba aus: Die App wird dadurch viel kleiner und startet schneller."""
 
 import numpy as np
-from scipy.stats import beta
-from scipy.fft import rfft, irfft, next_fast_len
+from numpy.fft import rfft, irfft
 
 
 def _band(n, h):
@@ -25,7 +24,7 @@ def pyin(y, fmin=60.0, fmax=420.0, sr=16000, rahmen=1600, hop=160, ohne=0.05):
     lo = int(sr // fmax)
     hi = min(int(np.ceil(sr / fmin)), rahmen - 1)
     L = len(X)
-    NF = next_fast_len(2 * rahmen - 1, real=True)
+    NF = 1 << (2 * rahmen - 2).bit_length()
     d = np.empty((L, hi - lo + 1), np.float64)
     for a in range(0, L, 2000):  # in Blöcken, damit lange Aufnahmen nicht den Speicher füllen
         x = X[a : a + 2000]
@@ -40,7 +39,7 @@ def pyin(y, fmin=60.0, fmax=420.0, sr=16000, rahmen=1600, hop=160, ohne=0.05):
     g = np.abs(B) < np.abs(A)
     sh[:, 1:-1][g] = -B[g] / A[g]
     T = np.linspace(0, 1, 101)
-    bp = np.diff(beta.cdf(T, 2, 18))
+    bp = np.diff(1 - (1 - T) ** 19 - 19 * T * (1 - T) ** 18)  # Betaverteilung mit a = 2, b = 18
     hs = 10
     n = int(np.floor(12 * hs * np.log2(fmax / fmin))) + 1
     O = np.zeros((L, n + 1))

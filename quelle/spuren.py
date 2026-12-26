@@ -5,8 +5,7 @@ hier werden Dateien eingelesen, gemischt (abschnittsweise, deshalb sind auch Stu
 
 import ctypes, gc, os, re, json, time, threading, traceback, random, shutil, hashlib, tempfile, copy, wave
 import numpy as np
-from scipy.ndimage import maximum_filter1d, gaussian_filter1d, uniform_filter1d
-from scipy.signal import butter, sosfiltfilt
+from filter import gaussian_filter1d, hochpass, maximum_filter1d, uniform_filter1d
 import umgebung as um, fenster, werkzeug as wz, stimmen_ton as ton, stimmen_klang as kl
 from weiche import Meldung, Datei, Roh, weg
 
@@ -943,7 +942,6 @@ def verbessere(pid, datei, ziel, j):
         'eq': fx['eq'],
         'eqmax': 5 + 2 * fx['eq'],
     }
-    tiefpass = butter(2, 75, 'high', fs=HZ, output='sos') if fx['eq'] or fx['rausch'] else None
     if fx['rausch'] and not still:
         R = [kl.rauschbild(p)] * kan
     d = np.zeros(len(f))
@@ -973,8 +971,8 @@ def verbessere(pid, datei, ziel, j):
         Y = []
         for c in range(kan):
             y = x[c]
-            if tiefpass is not None and len(y) > 2000:
-                y = sosfiltfilt(tiefpass, y.astype(float)).astype(np.float32)
+            if (fx['eq'] or fx['rausch']) and len(y) > 2000:
+                y = hochpass(y, 75, HZ).astype(np.float32)
             if R[c] is not None:
                 y = kl.entrausche(y, R[c], s)
             Y.append(kl._stft(y) * g)

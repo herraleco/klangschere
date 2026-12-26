@@ -62,7 +62,7 @@ def api_startdatei(d):
 @weg('GET', '/api/ordner')
 def api_ordner_stand():
     """Eingestellte Ordner und Fassung"""
-    return {'ordner': AUSGABE, 'vorschlag': um.daheim(um.dokumente()), 'lehr': LEHR, 'version': um.VERSION}
+    return {'ordner': AUSGABE, 'vorschlag': um.vorschlag(), 'lehr': LEHR, 'version': um.VERSION, 'tragbar': um.TRAGBAR}
 
 
 @weg('POST', '/api/ordner/waehlen')
@@ -71,7 +71,7 @@ def api_ordner_waehlen(d):
     if BAU['laeuft']:
         fehl('Es wird gerade ein Video gebaut. Bitte kurz warten.')
     z = (
-        um.daheim(um.dokumente())
+        um.vorschlag()
         if d.get('vorschlag')
         else fenster.waehle_ordner('Wo sollen Aufnahmen, Projekte und fertige Dateien liegen?', AUSGABE)
     )
@@ -86,6 +86,18 @@ def api_ordner_waehlen(d):
             fehl('In diesen Ordner darf die App nicht schreiben. Bitte einen anderen wählen.')
         um.merke(ordner=AUSGABE)
     return api_ordner_stand()
+
+
+@weg('POST', '/api/tragbar')
+def api_tragbar():
+    """Ordner neben der Exe anlegen. Ab dem nächsten Start liegt alles darin"""
+    try:
+        os.makedirs(um.STICK, exist_ok=True)
+    except OSError:
+        fehl(
+            'Neben der App lässt sich kein Ordner anlegen. Leg die Exe zuerst in einen anderen Ordner oder auf den USB-Stick.'
+        )
+    return {'ordner': um.STICK}
 
 
 @weg('POST', '/api/lehr/waehlen')

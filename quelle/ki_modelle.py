@@ -86,7 +86,9 @@ MODELLE = {
 # ---- Wo liegt was? ----
 def basis():
     """Ordner für Sprachmodelle"""
-    return um.einstellungen().get('ki') or os.path.join(um.LOKAL, 'sprachmodelle')
+    return um.einstellungen().get('ki') or os.path.join(
+        um.RECHNER if um.TRAGBAR else um.LOKAL, 'sprachmodelle'
+    )  # nie auf den USB-Stick: die Modelle sind für diesen PC eingerichtet
 
 
 def python(d):

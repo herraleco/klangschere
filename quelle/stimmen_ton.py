@@ -101,7 +101,7 @@ def gleichlaut(a):
 
 def raumton(a, I, p, sek=20):
     """Rauschen, das wie der stille Raum der Aufnahme klingt. Es füllt die Pausen, sonst wären sie plötzlich totenstill"""
-    from scipy.signal import fftconvolve
+    from filter import falte
 
     f = HZ // 100
     L = list(zip([0] + [b for _, b in I], [v for v, _ in I] + [len(p)]))
@@ -114,7 +114,7 @@ def raumton(a, I, p, sek=20):
     X = np.lib.stride_tricks.sliding_window_view(s, n)[:: n // 2] * np.hanning(n)
     m = np.sqrt((np.abs(np.fft.rfft(X)) ** 2).mean(0))
     k = np.roll(np.fft.irfft(m), n // 2) * np.hanning(n)
-    z = fftconvolve(np.random.default_rng(1).normal(size=sek * HZ), k, 'same')
+    z = falte(np.append(np.random.default_rng(1).normal(size=sek * HZ), np.zeros(n)), k)[(n - 1) // 2 :][: sek * HZ]
     return (z / max(1e-9, z.std()) * min(s.std(), 0.01)).astype(np.float32)
 
 

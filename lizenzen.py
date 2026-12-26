@@ -86,7 +86,6 @@ dazu('Python ' + sys.version.split()[0], [open(os.path.join(sys.base_prefix, 'LI
 dazu('Microsoft WebView2 SDK 1.0.3856.49', [WV])
 for n in (
     'numpy',
-    'scipy',
     'soundfile',
     'soxr',
     'pythonnet',

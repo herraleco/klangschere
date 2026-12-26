@@ -8,7 +8,12 @@ import umgebung as um
 if um.FEST or sys.stdout is None:  # ohne schwarzes Fenster gibt es keine Ausgabe, deshalb ins Protokoll
     f = os.path.join(um.LOKAL, 'protokoll.txt')
     sys.stdout = sys.stderr = open(f, 'w', encoding='utf8', buffering=1)
+# Sonst reserviert numpy für jeden Prozessorkern viel Arbeitsspeicher. Die App rechnet nichts, was davon schneller würde
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
 try:
+    import numpy
+
+    del os.environ['OPENBLAS_NUM_THREADS']  # soll nicht für gestartete Hilfsprogramme gelten
     import fenster, werkzeug, spuren, ki_modelle, ki_stimmen, ki_sprechen, mithoeren
 
     werkzeug.ki_laedt = lambda: ki_modelle.LADE['laeuft']

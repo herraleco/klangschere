@@ -1635,7 +1635,8 @@ async function drehbuecher() {
 
 async function start() {
   uebersicht = await api('/api/start');
-  $('fassung').textContent = 'Fassung ' + uebersicht.version;
+  $('fassung').textContent = 'Fassung ' + uebersicht.version + (uebersicht.tragbar ? ', läuft vom Ordner der App aus' : '');
+  $('stick').hidden = uebersicht.tragbar;
   filmwahl();
   const v = $('film').value;
   $('h-ordner').textContent = uebersicht.ordner;
@@ -1981,6 +1982,15 @@ function klangNeu(d, weg = '/api/klang/', hoeren = true) {
   });
 }
 $('k-start').onclick = zurueck;
+$('k-stick').onclick = async () => {
+  if (!confirm('Neben der App entsteht der Ordner „Klangschere-Daten“. Ab dem nächsten Start liegen dort Einstellungen und neue Projekte. Bisherige Projekte bleiben, wo sie sind. Ordner anlegen?')) return;
+  try {
+    const r = await api('/api/tragbar', {});
+    melde(`Fertig: ${r.ordner}. Schließ die App und starte sie neu. Exe und Ordner müssen zusammenbleiben.`);
+  } catch (e) {
+    melde(e.message, true);
+  }
+};
 $('k-lizenzen').onclick = () => api('/api/lizenzen', {}).catch(e => melde(e.message, true));
 $('name').onchange = () => nacheinander(async () => setze(await api('/api/projekt/' + satzprojekt.id, {
   name: $('name').value

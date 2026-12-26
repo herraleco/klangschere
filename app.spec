@@ -19,7 +19,8 @@ a = Analysis(
         (os.path.join(WEBVIEW, 'runtimes', 'win-x64', 'native', 'WebView2Loader.dll'), 'webview2'),
     ],
     hiddenimports=['clr'],
-    excludes=['webview', 'tkinter', 'matplotlib', 'PIL', 'setuptools', 'IPython', 'pytest', 'bottle'],
+    # Nicht gebraucht, macht die Exe nur größer
+    excludes=['webview', 'bottle', 'scipy', 'matplotlib', 'PIL', 'tkinter', 'setuptools', 'IPython', 'pytest', 'unittest', 'doctest', 'pdb', 'pydoc_data', 'numpy.f2py', 'numpy.testing'],
     noarchive=False,
 )
 a.datas = [d for d in a.datas if 'tests' not in d[0].replace('\\', '/').split('/')]

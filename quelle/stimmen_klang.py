@@ -1,18 +1,23 @@
 # Klangschere, Copyright © 2026 herraleco
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Klang verbessern: Rauschen leiser machen, Stimme klarer, Lautstärke gleichmäßig. Reine Rechnung mit numpy und scipy, ohne Sprachmodell und ohne Internet.
+"""Klang verbessern: Rauschen leiser machen, Stimme klarer, Lautstärke gleichmäßig. Reine Rechnung mit numpy, ohne Sprachmodell und ohne Internet.
 entrausche() läuft je Versuch mit dem Rauschbild seiner Aufnahme, veredle() am Ende über den ganzen Ton. Beide lassen Länge und Zeitpunkte unverändert, der Ton passt also weiter zum Bild."""
 
-import os
-import numpy as np, scipy.fft as fft
-from scipy.signal import butter, sosfiltfilt, lfilter
-from scipy.special import exp1
-from scipy.ndimage import maximum_filter1d, gaussian_filter1d, uniform_filter1d
+import numpy as np
+from filter import (
+    antwort,
+    exp_halbes_e1,
+    falte,
+    gaussian_filter1d,
+    hochpass,
+    maximum_filter1d,
+    uniform_filter1d,
+    verteile,
+)
 
 FENSTERLAENGE = 1024
 SCHRITT = 256
 FENSTER = np.sqrt(np.hanning(FENSTERLAENGE + 1)[:FENSTERLAENGE]).astype(np.float32)
-KERNE = max(1, min(4, (os.cpu_count() or 2) // 2))
 STUFEN = {
     'aus': None,
     'klar': dict(rausch=12, ueber=1.3, eq=0.7, eqmax=5, komp=2.0, atem=9),
@@ -72,17 +77,31 @@ TERZ = np.array(
 ZIEL = np.array([54, 57, 57, 60, 60, 59, 62, 62, 60.5, 57, 54, 53, 52, 49, 48.5, 47.5, 46.5, 45, 44.5, 44, 43.0])
 
 
+def _frequenzen(f, fenster, laenge):
+    """Frequenzen je Zeile, auf mehrere Prozessorkerne verteilt"""
+    X = np.empty((len(f), laenge // 2 + 1), np.complex64)
+
+    def teil(v, b):
+        X[v:b] = np.fft.rfft((f[v:b] * fenster).astype(np.float32), laenge, axis=1)
+
+    verteile(teil, len(f))
+    return X
+
+
 def _stft(a):
     """Ton in überlappende kurze Fenster und deren Frequenzen zerlegen"""
     b = np.concatenate([np.zeros(FENSTERLAENGE), a, np.zeros(FENSTERLAENGE + (-len(a)) % SCHRITT)]).astype(np.float32)
-    return fft.rfft(
-        np.lib.stride_tricks.sliding_window_view(b, FENSTERLAENGE)[::SCHRITT] * FENSTER, axis=1, workers=KERNE
-    )
+    return _frequenzen(np.lib.stride_tricks.sliding_window_view(b, FENSTERLAENGE)[::SCHRITT], FENSTER, FENSTERLAENGE)
 
 
 def _istft(X, n):
     """Aus den Fenstern wieder Ton machen"""
-    y = fft.irfft(X, FENSTERLAENGE, axis=1, workers=KERNE) * FENSTER
+    y = np.empty((len(X), FENSTERLAENGE), X.real.dtype)
+
+    def teil(v, b):
+        y[v:b] = np.fft.irfft(X[v:b], FENSTERLAENGE, axis=1) * FENSTER
+
+    verteile(teil, len(X))
     aus = np.zeros((len(X) - 1) * SCHRITT + FENSTERLAENGE, y.dtype)
     for k in range(FENSTERLAENGE // SCHRITT):
         z = y[k::4]
@@ -119,7 +138,7 @@ def entrausche(a, R, s):
     for i in range(len(g)):  # Log-MMSE nach Ephraim und Malah: folgt der Stimme, ohne zu zwitschern
         xi = np.maximum(0.97 * alt + 0.03 * np.maximum(g[i] - 1, 0), 10**-2.5)
         v = xi / (1 + xi) * g[i]
-        h = np.minimum(1, xi / (1 + xi) * np.exp(0.5 * exp1(np.maximum(v, 1e-6))))
+        h = np.minimum(1, xi / (1 + xi) * exp_halbes_e1(np.maximum(v, 1e-6)))
         alt = h * h * g[i]
         G[i] = h
     G = np.maximum(
@@ -140,15 +159,15 @@ def _k(a, r=44100):
     V = 10 ** (3.999843853973347 / 20)
     W = V**0.4996667741545416
     n = 1 + K / Q + K * K
-    a = lfilter(
-        [(V + W * K / Q + K * K) / n, 2 * (K * K - V) / n, (V - W * K / Q + K * K) / n],
-        [1, 2 * (K * K - 1) / n, (1 - K / Q + K * K) / n],
-        a,
+    hoehen = (
+        ((V + W * K / Q + K * K) / n, 2 * (K * K - V) / n, (V - W * K / Q + K * K) / n),
+        (1.0, 2 * (K * K - 1) / n, (1 - K / Q + K * K) / n),
     )
     K = np.tan(np.pi * 38.13547087602444 / r)
     Q = 0.5003270373238773
     n = 1 + K / Q + K * K
-    return lfilter([1, -2, 1], [1, 2 * (K * K - 1) / n, (1 - K / Q + K * K) / n], a)
+    tiefen = ((1.0, -2.0, 1.0), (1.0, 2 * (K * K - 1) / n, (1 - K / Q + K * K) / n))
+    return falte(a, antwort((hoehen, tiefen)))
 
 
 def lautheit(a):
@@ -188,7 +207,7 @@ def veredle(a, s):
     if not s or len(a) < 44100 or np.abs(a).max() < 1e-3:
         return a
     n = len(a)
-    y = sosfiltfilt(butter(2, 75, 'high', fs=44100, output='sos'), np.asarray(a, float))
+    y = hochpass(a, 75, 44100)
     d = ausgleich(y, s)
     f = np.fft.rfftfreq(FENSTERLAENGE, 1 / 44100)
     g = 10 ** (np.interp(np.log2(np.maximum(f, 20)), np.log2(TERZ), d) / 20)
@@ -298,18 +317,8 @@ def spektrum(a):
     """Spektrogramm für die Zeitleiste: 96 Tonhöhen-Bänder je 10 ms als Bytes (0 = still, 255 = laut)"""
     n = max(1, len(a) // 441)
     b = np.pad(np.asarray(a, np.float32), (FENSTERLAENGE // 2, FENSTERLAENGE))
-    X = (
-        np.abs(
-            fft.rfft(
-                np.lib.stride_tricks.sliding_window_view(b, FENSTERLAENGE)[::441][:n]
-                * np.hanning(FENSTERLAENGE).astype(np.float32),
-                2048,
-                axis=1,
-                workers=KERNE,
-            )
-        )
-        ** 2
-    )
+    f = np.lib.stride_tricks.sliding_window_view(b, FENSTERLAENGE)[::441][:n]
+    X = np.abs(_frequenzen(f, np.hanning(FENSTERLAENGE), 2048)) ** 2
     c = np.concatenate([np.zeros((len(X), 1)), np.cumsum(X, 1, dtype=np.float64)], 1)
     q = _B / 44100 * 2048
     i = np.floor(q).astype(int)
