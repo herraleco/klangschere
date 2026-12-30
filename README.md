@@ -27,7 +27,7 @@ Such dir auf der Startseite eine Aufgabe aus oder zieh eine Datei ins Fenster. D
 | etwas rückgängig machen | `Strg` + `Z` |
 | beim Aufnehmen einen Text ablesen | „Aufnehmen“ wählen, dann „Mit Teleprompter …“ |
 
-Projekte und fertige Dateien liegen im Ordner „Dokumente\Klangschere“. Über „Arbeitsordner“ auf der Startseite kannst du einen anderen wählen.
+Projekte und fertige Dateien liegen im Ordner „Dokumente\Klangschere“. Über „Speicherort“ auf der Startseite kannst du einen anderen wählen.
 
 ### Vom USB-Stick benutzen
 
@@ -40,6 +40,7 @@ Kopier die Exe auf den Stick, starte sie dort und klicke unten auf der Startseit
 - **Schneiden:** beliebig viele Spuren, teilen, verschieben, ein- und ausblenden, Lautstärke als Kurve zeichnen
 - **Video:** Bild und Ton zusammen schneiden und als MP4 speichern, bisher mit einer Videodatei je Projekt
 - **Aufnehmen:** auch während andere Spuren laufen. Der Ton wird dabei laufend gespeichert
+- **Stimme verändern:** mit deiner Betonung wie eine andere Figur klingen, zum Beispiel wie ein Esel im Stimmbruch, ohne KI
 - **Stimme verbessern:** Rauschen, Zischlaute, Atmer, Lautstärke und Klang, dazu Tempo und Tonhöhe
 - **Text einsprechen:** Du liest einen Text vor, die App ordnet die Aufnahme den Sätzen zu und sortiert Versprecher aus. Dafür nutzt sie die deutsche Spracherkennung von Windows
 - **Speichern:** MP3, WAV, M4A, FLAC, OGG, auf Wunsch in der passenden Lautstärke für Podcast oder YouTube
@@ -57,7 +58,7 @@ Mit der Leertaste hältst du an, mit den Pfeiltasten springst du satzweise. Für
 
 ## Das solltest du wissen
 
-- **Die App ist neu.** Fassung 2.3 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
+- **Die App ist neu.** Fassung 2.4 lief bisher nur auf einem einzigen Rechner. Noch nicht ausprobiert sind Videos vom Handy und andere PCs. Behalte deshalb deine Originale.
 - **Fehler gefunden?** Schreib ihn unter [Issues](https://github.com/herraleco/klangschere/issues). Häng bitte keine privaten Aufnahmen an, dort kann sie jeder herunterladen.
 - **Privatsphäre:** Schneiden, Aufnehmen, Teleprompter und Verbessern laufen ohne Internet und ohne KI-Modell. Nur der Zusatz „Stimme klonen“ lädt Dateien herunter, und nur, wenn du ihn einrichtest.
 - **Lädt das Fenster nicht?** Dann fehlt vielleicht WebView2 von Microsoft. Es gehört normalerweise zu Windows. Die App zeigt dir sonst, wo du es bekommst.
@@ -114,6 +115,7 @@ Die Exe liegt danach in `dist`. Ohne Bauen startet die App mit `.venv\Scripts\py
 | `ki_*.py` | Zusatz „Stimme klonen“ |
 | `skripte/` | Hilfsprogramme, vor allem für die Medienfunktionen von Windows |
 | `oberflaeche/spuren.js` | Mehrspur-Editor |
+| `stimme_wandeln.py`, `oberflaeche/wandler.js` | Stimme verändern, ohne KI |
 | `oberflaeche/werkzeug.js`, `klang.js` | Editor zum Einsprechen |
 | `oberflaeche/prompter.js` | Teleprompter |
 | `oberflaeche/start.js`, `klonen.js` | Startseite, Stimme klonen |

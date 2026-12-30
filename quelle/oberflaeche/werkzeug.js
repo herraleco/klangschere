@@ -1639,10 +1639,10 @@ async function start() {
   $('stick').hidden = uebersicht.tragbar;
   filmwahl();
   const v = $('film').value;
-  $('h-ordner').textContent = uebersicht.ordner;
+  zeigeOrdner();
   $('w-ordner').textContent = uebersicht.ordner
     ? ''
-    : `Deine Projekte und fertigen Dateien kommen in den Ordner ${uebersicht.vorschlag}. Oben unter „Arbeitsordner“ kannst du einen anderen wählen.`;
+    : `Deine Projekte und fertigen Dateien kommen in den Ordner ${uebersicht.vorschlag}. Oben unter „Speicherort“ kannst du einen anderen wählen.`;
   document.querySelector('[data-art=film]').hidden = !uebersicht.filme.length;
   if (projektart === 'film' && !uebersicht.filme.length) {
     projektart = 'frei';
@@ -1695,7 +1695,30 @@ const ordnerwahl = d => async () => {
     melde(e.message, true);
   }
 };
-$('k-ordnerwahl').onclick = ordnerwahl({});
+$('or-wahl').onclick = ordnerwahl({});
+
+/** Fenster „Wo liegt was?“ füllen */
+function zeigeOrdner() {
+  $('h-ordner').textContent = uebersicht.ordner || uebersicht.vorschlag + ' (wird beim ersten Projekt angelegt)';
+  $('or-auf').disabled = !uebersicht.ordner;
+  $('or-lehrpfad').textContent = uebersicht.lehr || 'Kein Ordner gewählt.';
+  $('or-lehrweg').hidden = !uebersicht.lehr;
+}
+$('k-ordnerwahl').onclick = () => {
+  $('or-lehr').open = $('stick').open = false;
+  $('d-ordner').showModal();
+};
+$('or-zu').onclick = () => $('d-ordner').close();
+$('or-auf').onclick = () => api('/api/ordner/oeffnen', {}).catch(e => melde(e.message, true));
+$('or-lehrweg').onclick = async () => {
+  try {
+    await api('/api/lehr/waehlen', { weg: true });
+    await drehbuecher();
+    await start();
+  } catch (e) {
+    melde(e.message, true);
+  }
+};
 $('k-lehr').onclick = async () => {
   try {
     await api('/api/lehr/waehlen', {});
@@ -1741,7 +1764,7 @@ async function zurueck() {
   wahl = aktiv = null;
   location.hash = '';
   $('arbeit').hidden = $('k-start').hidden = $('k-oeffnen').hidden = true;
-  $('start').hidden = $('h-ordner').hidden = false;
+  $('start').hidden = $('k-ordnerwahl').hidden = false;
   $('meldung').hidden = true;
   videoanzeige.removeAttribute('src');
   rohton.removeAttribute('src');
@@ -1773,7 +1796,7 @@ function setze(p, immer) {
   if ($('d-neu').open) {
     $('d-neu').close();
   }
-  $('start').hidden = $('klonen').hidden = $('h-ordner').hidden = true;
+  $('start').hidden = $('klonen').hidden = $('k-ordnerwahl').hidden = true;
   $('arbeit').hidden = $('k-start').hidden = $('k-oeffnen').hidden = false;
   $('k-teilen').hidden = !p.frei;
   if (neu) {
@@ -1813,7 +1836,7 @@ function setze(p, immer) {
   $('v-info').textContent = v?.gebaut
     ? p.veraltet
       ? 'Du hast seitdem etwas geändert. Bau das Video noch einmal, wenn du fertig bist.'
-      : 'Fertig gebaut, mit deinem Ton. Es liegt in deinem Arbeitsordner.'
+      : 'Fertig gebaut, mit deinem Ton. Es liegt in deinem Ordner.'
     : 'Das Video folgt dem Zeiger auf der Zeitleiste. Der alte Ton wird ersetzt, dein Original bleibt unverändert.';
   $('v-info').style.color = p.veraltet ? 'var(--warn)' : '';
   if (v) {
@@ -1991,6 +2014,32 @@ $('k-stick').onclick = async () => {
     melde(e.message, true);
   }
 };
+/** Changelog zeigen: Überschriften, Aufzählungen und Absätze, Fettes ohne Sternchen */
+$('k-neues').onclick = async () => {
+  try {
+    const { text } = await api('/api/neu');
+    let liste = null;
+    const teile = [];
+    for (const zeile of text.split(/\r?\n/)) {
+      const t = zeile.replace(/^(#+|-) /, '').replaceAll('**', '');
+      if (zeile.startsWith('- ')) {
+        if (!liste) {
+          teile.push(liste = el('ul'));
+        }
+        liste.append(el('li', { textContent: t }));
+      } else if (t.trim()) {
+        liste = null;
+        teile.push(el(zeile.startsWith('# ') ? 'h2' : zeile.startsWith('## ') ? 'h3' : 'p', { textContent: t }));
+      }
+    }
+    $('neues').replaceChildren(...teile);
+    $('d-neues').showModal();
+    $('d-neues').scrollTop = 0;
+  } catch (e) {
+    melde(e.message, true);
+  }
+};
+$('neues-zu').onclick = () => $('d-neues').close();
 $('k-lizenzen').onclick = () => api('/api/lizenzen', {}).catch(e => melde(e.message, true));
 $('name').onchange = () => nacheinander(async () => setze(await api('/api/projekt/' + satzprojekt.id, {
   name: $('name').value
@@ -2394,7 +2443,7 @@ $('d-sicher').onclick = () => mitGesperrtemKnopf($('d-sicher'), async () => {
   const r = await api('/api/sichern/' + satzprojekt.id, ungesicherteAufnahme);
   ungesicherteAufnahme = null;
   meldeAufnahmelage();
-  $('d-meld').textContent = 'Gesichert im Arbeitsordner: ' + r.datei;
+  $('d-meld').textContent = 'Gesichert: ' + r.datei;
 });
 $('d-datei').onclick = () => mitGesperrtemKnopf($('d-datei'), async () => {
   const { pfad } = await api('/api/datei/ton', {});

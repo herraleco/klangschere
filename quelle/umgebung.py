@@ -5,7 +5,7 @@
 import json, os, subprocess, sys, threading, time
 
 NAME = 'Klangschere'
-VERSION = '2.3'
+VERSION = '2.4'
 FRUEHER = 'Stimmen-Werkzeug'  # so hieß die App bis 25.12.2026
 
 

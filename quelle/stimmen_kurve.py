@@ -92,6 +92,8 @@ def neutral(k):
         and k.get('melodie', 1) == 1
         and not k.get('ende')
         and k.get('tempo', 1) == 1
+        and k.get('form', 1) == 1
+        and not k.get('rau')
         and not any(p[1] for p in k.get('punkte') or [])
     )
 
@@ -138,13 +140,21 @@ def marken(a, r, hz):
 
 
 def biege(a, r, A, k):
-    """Tonhöhe und Tempo nach den Reglern verändern"""
+    """Tonhöhe und Tempo nach den Reglern verändern. form: Klangfarbe (über 1 heller und kleiner, unter 1 dunkler und größer), rau: 0 bis 1"""
     if neutral(k):
         return np.asarray(a, np.float32)
     a = np.asarray(a, np.float32)
     M, S = marken(a, r, A['hz'])
     d = verlauf(A, k)
     tempo = min(1.6, max(0.6, float(k.get('tempo', 1))))
+    form = float(k.get('form', 1))
+    rau = float(k.get('rau', 0))
+    zufall = np.random.default_rng(1)
+    if form > 1:  # was beim Stauchen über die höchste Frequenz rutschen würde, vorher wegnehmen
+        F = np.fft.rfft(a, len(a) + 4096)
+        f = np.fft.rfftfreq(len(a) + 4096, 1 / r)
+        a = np.fft.irfft(F * np.clip((r / 2 / form - f) / 600, 0, 1), len(a) + 4096)[: len(a)].astype(np.float32)
+    zahl = 0
     n = int(len(a) / tempo)
     aus = np.zeros(n + r // 5, np.float32)
     D = np.diff(M)
@@ -163,12 +173,29 @@ def biege(a, r, A, k):
         g = a[m - L : m + R] * np.concatenate(
             [0.5 - 0.5 * np.cos(np.pi * np.arange(l - L, l) / l), 0.5 + 0.5 * np.cos(np.pi * np.arange(R) / e)]
         ).astype(np.float32)
+        if form != 1:  # Schwingung strecken oder stauchen: Die Resonanzen wandern, die Tonhöhe bleibt
+            v = int(L / form)
+            p = np.arange(-v, int(max(1, R) / form)) * form + L
+            i = np.clip(p.astype(int), 1, max(1, len(g) - 3))
+            if len(g) > 4:  # kubisch zwischen den Werten lesen, sonst klingt es dumpf
+                x = (p - i).astype(np.float32)
+                w, y, z, u = g[i - 1], g[i], g[i + 1], g[i + 2]
+                g = y + 0.5 * x * (z - w + x * (2 * w - 5 * y + 4 * z - u + x * (3 * (y - z) + u - w)))
+                g *= form**0.5
+                L = v
         o = int(round(t)) - L
+        if rau and S[j]:  # jede zweite Schwingung leiser und etwas verschoben, das klingt rau
+            zahl += 1
+            g = g * (1 - 0.6 * rau * (zahl % 2))
+            o += int(zufall.normal() * 0.02 * rau * l)
         v = max(0, -o)
         g = g[v:]
         o += v
         b = min(len(g), len(aus) - o)
         if b > 0:
             aus[o : o + b] += g[:b] * (q**-0.5)
-        t += max(16, (e if S[j] else D[min(j, len(D) - 1)]) / q)
+        u = e / q
+        if form != 1 and not S[j]:
+            u *= zufall.uniform(0.7, 1.3)  # sonst summen Zischlaute
+        t += max(16, u)
     return aus[:n]

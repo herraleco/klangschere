@@ -14,6 +14,7 @@ a = Analysis(
         ('quelle/oberflaeche', 'oberflaeche'),
         ('quelle/skripte', 'skripte'),
         ('LIZENZEN.txt', '.'),
+        ('CHANGELOG.md', '.'),
         (os.path.join(WEBVIEW, 'Microsoft.Web.WebView2.Core.dll'), 'webview2'),
         (os.path.join(WEBVIEW, 'Microsoft.Web.WebView2.WinForms.dll'), 'webview2'),
         (os.path.join(WEBVIEW, 'runtimes', 'win-x64', 'native', 'WebView2Loader.dll'), 'webview2'),

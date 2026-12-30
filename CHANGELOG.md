@@ -2,20 +2,22 @@
 
 Hier steht, was sich in jeder Fassung der Klangschere geändert hat. Die neueste steht oben.
 
-## Fassung 2.3 (26. Dezember 2026)
+## Fassung 2.4 (30. Dezember 2026)
 
-Das ist die erste Fassung, die du herunterladen kannst.
+Das ist die erste Fassung mit fertigem Programm zum Herunterladen.
 
-- Du kannst Ton und Videos schneiden, Rauschen entfernen, Pausen kürzen, Musik unterlegen und deine Stimme aufnehmen.
-- Der Teleprompter folgt deinen Worten. Verhaspelst du dich, bleibt der Text stehen.
-- Das Programm ist eine einzige Datei mit 23 MB. Du musst nichts installieren.
-- Es läuft auch vom USB-Stick. Deine Einstellungen und Projekte liegen dann in einem Ordner neben dem Programm.
+- **Stimme verändern:** Du sprichst, und heraus kommt eine andere Figur, zum Beispiel ein Esel im Stimmbruch, ein Riese oder ein Roboter. Deine Betonung und die Länge bleiben. Eigene Figuren kannst du unter einem Namen merken. Das geht ohne KI.
+- **Weniger Rauschen:** Die App nimmt mehr Rauschen weg und erkennt auch Dauertöne, etwa von einem Lüfter. Nach einer Aufnahme im Mehrspur-Editor wird das Rauschen von selbst leiser.
+- **Neuer Klang „Weich“:** warm und natürlich, mit weniger scharfen Höhen.
+- **Speicherort einfacher:** Ein Knopf zeigt, wo deine Aufnahmen und fertigen Dateien liegen.
+- **Was ist neu?** steht jetzt auch in der App.
 
 ## Vor der Veröffentlichung
 
-Diese Fassungen gab es nur zum Testen. Du kannst sie nicht herunterladen.
+Diese Fassungen gab es nur zum Testen, ohne fertiges Programm zum Herunterladen.
 
-- **2.2 (26. Dezember 2026):** Der Text im Teleprompter geht mit deinen Worten mit. Vorher lief er nur in festem Tempo.
+- **2.3 (26. Dezember 2026):** Das Programm wurde viel kleiner (23 MB) und läuft auch vom USB-Stick.
+- **2.2 (26. Dezember 2026):** Der Text im Teleprompter geht mit deinen Worten mit. Verhaspelst du dich, bleibt er stehen.
 - **2.1 (26. Dezember 2026):** Der Teleprompter kam dazu.
 - **2.0 (25. Dezember 2026):** Seitdem kannst du mit mehreren Spuren arbeiten, zum Beispiel mit Sprecher und Musik. Auch das Schneiden von Videos kam dazu, und das Programm bekam den Namen Klangschere.
 - **1.0 (24. Dezember 2026):** Aus einem Werkzeug im Browser wurde ein eigenes Programm für Windows.

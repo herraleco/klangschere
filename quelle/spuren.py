@@ -6,7 +6,7 @@ hier werden Dateien eingelesen, gemischt (abschnittsweise, deshalb sind auch Stu
 import ctypes, gc, os, re, json, time, threading, traceback, random, shutil, hashlib, tempfile, copy, wave
 import numpy as np
 from filter import gaussian_filter1d, hochpass, maximum_filter1d, uniform_filter1d
-import umgebung as um, fenster, werkzeug as wz, stimmen_ton as ton, stimmen_klang as kl
+import umgebung as um, fenster, werkzeug as wz, stimmen_ton as ton, stimmen_klang as kl, stimme_wandeln as wandeln
 from weiche import Meldung, Datei, Roh, weg
 
 HZ = ton.HZ
@@ -26,7 +26,12 @@ FX = {
     'mitte': 0,
     'hoch': 0,
 }
-GRENZEN = {**kl.GRENZEN, 'tief': (-12, 12), 'mitte': (-12, 12), 'hoch': (-12, 12)}
+GRENZEN = {
+    **{k: g for k, g in kl.GRENZEN.items() if k != 'weich'},
+    'tief': (-12, 12),
+    'mitte': (-12, 12),
+    'hoch': (-12, 12),
+}
 
 
 def pfad(pid, *n):
@@ -848,7 +853,7 @@ ARBEIT = threading.Lock()
 
 def schluessel(fx):
     """Kurze Kennung für eine Klangeinstellung, steckt im Dateinamen"""
-    return hashlib.sha1(json.dumps([fx[k] for k in sorted(FX) if k != 'an'] + [1]).encode()).hexdigest()[:10]
+    return hashlib.sha1(json.dumps([fx[k] for k in sorted(FX) if k != 'an'] + [2]).encode()).hexdigest()[:10]
 
 
 def wirkt(fx):
@@ -933,6 +938,8 @@ def verbessere(pid, datei, ziel, j):
     V = HZ // 256 * 256
     R = [None] * kan
     p = probe(m)
+    T = kl.brummtoene(p) if fx['rausch'] else []
+    p = kl.ohne_brummen(p, T)
     still = np.abs(p).max() < 1e-3
     f = np.fft.rfftfreq(kl.FENSTERLAENGE, 1 / HZ)
     s = {
@@ -974,7 +981,7 @@ def verbessere(pid, datei, ziel, j):
             if (fx['eq'] or fx['rausch']) and len(y) > 2000:
                 y = hochpass(y, 75, HZ).astype(np.float32)
             if R[c] is not None:
-                y = kl.entrausche(y, R[c], s)
+                y = kl.entrausche(kl.ohne_brummen(y, T), R[c], s)
             Y.append(kl._stft(y) * g)
         M = np.abs(sum(Y) / kan) ** 2
         if fx['zisch']:
@@ -1157,6 +1164,36 @@ def api_effekt(pid, d):
     kopfzeile(f, y.shape[1])
     with SCHLOSS:
         k = quelle(p, n, f'{q["name"]} ({name})')
+        sichere(p)
+    return {'q': k, 'quelle': p['quellen'][k]}
+
+
+@weg('POST', '/api/spur/wandel/{pid}')
+def api_wandel(pid, d):
+    """Stimme verändern: ergibt eine neue, gleich lange Datei. Gerechnet wird immer von der unveränderten Aufnahme aus"""
+    p = lies(pid)
+    q = d.get('q')
+    if q not in p['quellen']:
+        fehl('Dieser Clip hat keinen Ton.')
+    von = (p['quellen'][q].get('wandel') or {}).get('von', q)
+    if von not in p['quellen']:
+        fehl('Die ursprüngliche Aufnahme fehlt.')
+    w = wandeln.pruefe(d.get('w'))
+    if not w:
+        return {'q': von, 'quelle': p['quellen'][von]}
+    o = p['quellen'][von]
+    if o['dauer'] > 3600:
+        fehl('Die Aufnahme ist länger als eine Stunde. Bitte vorher kürzen und exportieren.')
+    m = karte(pid, o['datei'])
+    y = wandeln.wandle(np.asarray(m, np.float32).mean(1) / 32768, w)
+    n = kennung('q') + '.wav'
+    with open(pfad(pid, n), 'wb') as z:
+        z.write(bytes(44))
+        z.write(i16(np.repeat(y[:, None], m.shape[1], 1)))
+    kopfzeile(pfad(pid, n), m.shape[1])
+    with SCHLOSS:
+        k = quelle(p, n, o['name'])
+        p['quellen'][k]['wandel'] = {'von': von, 'w': w}
         sichere(p)
     return {'q': k, 'quelle': p['quellen'][k]}
 

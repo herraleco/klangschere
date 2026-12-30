@@ -14,7 +14,7 @@ try:
     import numpy
 
     del os.environ['OPENBLAS_NUM_THREADS']  # soll nicht für gestartete Hilfsprogramme gelten
-    import fenster, werkzeug, spuren, ki_modelle, ki_stimmen, ki_sprechen, mithoeren
+    import fenster, werkzeug, stimme_wandeln, spuren, ki_modelle, ki_stimmen, ki_sprechen, mithoeren
 
     werkzeug.ki_laedt = lambda: ki_modelle.LADE['laeuft']
 except Exception:

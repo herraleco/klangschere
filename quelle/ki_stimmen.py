@@ -82,7 +82,7 @@ VORGABE = {'tempo': 15.0, 'satz': 0.45, 'komma': 0.2, 'absatz': 0.85, 'hz': None
 def lager():
     """Ordner mit allen Stimmen"""
     if not wz.AUSGABE:
-        fehl('Bitte zuerst einen Arbeitsordner wählen.')
+        fehl('Bitte zuerst einen Speicherort wählen.')
     return os.path.join(wz.AUSGABE, 'stimmen')
 
 
@@ -437,7 +437,7 @@ def api_stimme_ordner():
     if not L:
         fehl('In diesem Ordner liegt keine Stimme.')
     if os.path.realpath(L[0]).startswith(os.path.realpath(lager()) + os.sep):
-        fehl('Diese Stimme ist schon in deinem Arbeitsordner.')
+        fehl('Diese Stimme ist schon in deinem Ordner.')
     for d in L:
         g = n = os.path.basename(d)
         i = 2

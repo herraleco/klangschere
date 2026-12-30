@@ -16,9 +16,8 @@
       <h1><img class="logo" src="/o/logo.svg" alt="">Klangschere</h1>
       <span class="leise">Alles bleibt auf deinem Rechner.</span>
       <div class="rest">
-        <span class="leise" id="h-ordner"></span>
         <button id="k-farben" class="still" title="Hell oder dunkel" data-z="mond" aria-label="Hell oder dunkel"></button>
-        <button id="k-ordnerwahl">Arbeitsordner …</button>
+        <button id="k-ordnerwahl" title="Wo deine Aufnahmen und fertigen Dateien liegen">Speicherort …</button>
         <button id="k-oeffnen" title="Strg+O" hidden>Datei öffnen</button>
         <button id="k-start" hidden>Zur Übersicht</button>
       </div>
@@ -74,8 +73,7 @@
       </section>
       <p class="leise" id="w-ordner" style="margin-top:1.6rem"></p>
       <p class="leise"><span id="fassung"></span>
-        · <button class="still" id="k-lehr" style="padding:0" title="Nur für Lehrvideos, die mit eigenen Drehbüchern gebaut werden">Ordner mit Drehbüchern …</button>
-        <span id="stick">· <button class="still" id="k-stick" style="padding:0" title="Einstellungen und Projekte neben der App speichern statt auf diesem PC">Für USB-Stick einrichten …</button></span>
+        · <button class="still" id="k-neues" style="padding:0">Was ist neu?</button>
         · <button class="still" id="k-lizenzen" style="padding:0" title="Lizenztexte öffnen">Freie Software (GPL), ohne Gewähr</button></p>
     </main>
     <main id="spuren" hidden>
@@ -260,16 +258,18 @@
         <span class="klang"><span class="leise" id="kl-t">Klang</span>
           <span class="gruppe" id="klang" role="group" aria-labelledby="kl-t">
             <button data-k="aus" title="So, wie du es aufgenommen hast">Original</button>
-            <button data-k="klar" title="Weniger Rauschen, klarere Stimme, gleichmäßige Lautstärke">Klarer</button>
+            <button data-k="weich" title="Weniger Rauschen, warm und natürlich">Weich</button>
+            <button data-k="klar" title="Weniger Rauschen, hellere Stimme, gleichmäßige Lautstärke">Klarer</button>
             <button data-k="stark" title="Wie Klarer, nur kräftiger. Gut bei viel Rauschen">Stark</button>
             <button id="k-klang" aria-expanded="false" title="Automatisch verbessern oder selbst einstellen">Einstellen …</button>
           </span></span>
+        <button id="k-wandler" aria-expanded="false" title="Mit deiner Betonung wie eine andere Figur klingen, ohne KI">Stimme verändern …</button>
         <button id="k-spuren" title="Als Mehrspur-Projekt weiterbearbeiten: Musik dazu, frei schneiden, Podcast bauen">In den Mehrspur-Editor</button>
         <button id="k-weitere">Weitere Aufnahme</button>
         <button id="k-video">Video dazu öffnen</button>
         <span class="gruppe">
-          <button id="k-speichern" title="Als WAV in den Arbeitsordner, volle Qualität">Ton speichern</button>
-          <button id="k-m4a" title="Als kleine M4A-Datei in den Arbeitsordner">als M4A</button>
+          <button id="k-speichern" title="Als WAV in deinen Ordner, volle Qualität">Ton speichern</button>
+          <button id="k-m4a" title="Als kleine M4A-Datei in deinen Ordner">als M4A</button>
         </span>
         <button id="k-bau" class="haupt">Video bauen</button>
         <button id="k-ordner" class="still">Ordner öffnen</button>
@@ -296,6 +296,12 @@
             <p class="leise" id="kl-bericht" role="status"></p>
           </div>
         </div>
+      </section>
+      <section class="kasten" id="wandlerfeld" aria-label="Stimme verändern" hidden>
+        <div class="zeile"><b>Stimme verändern</b><span class="leise">gilt für alle Sätze, deine Aufnahme bleibt erhalten</span>
+          <button class="still" id="wa-zu" style="margin-left:auto" aria-label="Stimme verändern schließen">✕</button>
+        </div>
+        <div id="wa-inhalt"></div>
       </section>
       <div class="oben" id="oben">
         <section class="kasten" id="satzfeld" aria-label="Ausgewählter Satz">
@@ -587,6 +593,31 @@
       </div>
       <p id="d-meld" role="status"></p>
     </dialog>
+    <dialog id="d-ordner" aria-labelledby="or-t">
+      <h2 id="or-t">Wo liegt was?</h2>
+      <div class="ordner">
+        <b>Deine Aufnahmen und fertigen Dateien</b>
+        <p class="leise">Alles, was du aufnimmst, schneidest und exportierst, kommt in diesen einen Ordner.</p>
+        <p class="pfad" id="h-ordner"></p>
+        <div class="reihe"><button id="or-auf">Ordner öffnen</button><button id="or-wahl">Anderen Ordner nehmen …</button></div>
+      </div>
+      <details class="ordner" id="or-lehr">
+        <summary>Nur für Lehrvideos: fertige Drehbücher</summary>
+        <p class="leise">Von hier liest die App nur die Texte und Bilder der Lehrvideos. Sie speichert dort nichts. Ohne eigene Drehbücher brauchst du das nicht.</p>
+        <p class="pfad" id="or-lehrpfad"></p>
+        <div class="reihe"><button id="k-lehr">Ordner wählen …</button><button id="or-lehrweg" class="still">Nicht mehr benutzen</button></div>
+      </details>
+      <details class="ordner" id="stick">
+        <summary>Vom USB-Stick benutzen</summary>
+        <p class="leise">Einstellungen und neue Projekte liegen dann neben der App statt auf diesem PC.</p>
+        <div class="reihe"><button id="k-stick">Für USB-Stick einrichten …</button></div>
+      </details>
+      <div class="reihe"><button id="or-zu" class="haupt">Fertig</button></div>
+    </dialog>
+    <dialog id="d-neues" aria-label="Was ist neu?">
+      <div id="neues"></div>
+      <div class="reihe"><button id="neues-zu" class="haupt">Schließen</button></div>
+    </dialog>
     <dialog id="d-prompter" aria-label="Teleprompter">
       <div id="tp-buehne">
         <div id="tp-flaeche"></div>
@@ -622,6 +653,7 @@
     <script src="/o/werkzeug.js"></script>
     <script src="/o/prompter.js"></script>
     <script src="/o/klang.js"></script>
+    <script src="/o/wandler.js"></script>
     <script src="/o/klonen.js"></script>
     <script src="/o/spuren.js"></script>
     <script src="/o/start.js"></script>

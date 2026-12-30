@@ -20,9 +20,10 @@ SCHRITT = 256
 FENSTER = np.sqrt(np.hanning(FENSTERLAENGE + 1)[:FENSTERLAENGE]).astype(np.float32)
 STUFEN = {
     'aus': None,
-    'klar': dict(rausch=12, ueber=1.3, eq=0.7, eqmax=5, komp=2.0, atem=9),
-    'stark': dict(rausch=20, ueber=1.8, eq=1.0, eqmax=7, komp=3.0, atem=15),
-}  # rausch: dB leiser, eq: Anteil des Ausgleichs, komp: Verhältnis, atem: Atmer und Pausen höchstens so viel dB leiser
+    'weich': dict(rausch=18, ueber=1.65, eq=0.35, eqmax=5.7, zisch=1.5, komp=1.5, atem=8, weich=1.0),
+    'klar': dict(rausch=18, ueber=1.65, eq=0.7, eqmax=5, komp=2.0, atem=9),
+    'stark': dict(rausch=26, ueber=2.0, eq=1.0, eqmax=7, komp=3.0, atem=15),
+}  # rausch: dB leiser, eq: Anteil des Ausgleichs, komp: Verhältnis, weich: Höhen zurücknehmen, atem: Atmer und Pausen höchstens so viel dB leiser
 
 
 def stufe(name, fein=None):
@@ -46,7 +47,21 @@ GRENZEN = {
     'komp': (1, 4),
     'atem': (0, 20),
     'laut': (-24, -12),
+    'weich': (0, 1),
 }  # was sich von Hand einstellen lässt
+# „Weich“: unten etwas Wärme, zwischen 2 und 6 kHz zurück, dort sitzt die Härte (Hz, dB)
+WEICH = [
+    (80, 0),
+    (150, 1.2),
+    (300, 1),
+    (700, 0),
+    (1500, -1),
+    (2500, -3),
+    (3500, -3.5),
+    (5000, -3),
+    (8000, -2.5),
+    (14000, -3),
+]
 LAUT = -16.0  # Ziel-Lautheit in LUFS, üblich für Sprache im Netz
 # Mittleres Sprachspektrum in Terzen (gerundete Richtwerte nach Byrne u. a. 1994), nur als grobes Ziel für den Klangausgleich
 TERZ = np.array(
@@ -147,6 +162,42 @@ def entrausche(a, R, s):
     return _istft(X * np.exp(G), len(a))
 
 
+def brummtoene(a):
+    """Dauertöne finden, zum Beispiel von einem Lüfter oder Netzbrummen: [Hz]. Sie stehen in den stillen Stellen als schmale Spitzen immer an derselben Stelle"""
+    n = len(a) // 8192
+    B = np.asarray(a[: n * 8192], np.float32).reshape(-1, 8192)
+    e = (B**2).mean(1)
+    if (e > 1e-10).sum() < 20:
+        return []
+    B = B[(e > 1e-10) & (e <= np.percentile(e[e > 1e-10], 12))][:200]
+    if len(B) < 4:
+        return []
+    P = np.abs(np.fft.rfft(B * np.hanning(8192), axis=1)) ** 2
+    m = P.mean(0)
+    T = []
+    for i in range(8, 200):  # 43 bis 1070 Hz
+        u = np.median(m[max(0, i - 25) : i + 26])
+        if m[i] < u * 30 or m[i] < m[i - 1] or m[i] < m[i + 1]:
+            continue
+        if (P[:, i - 1 : i + 2].max(1) > 8 * np.median(P[:, max(0, i - 25) : i + 26], axis=1)).mean() < 0.8:
+            continue  # nur manchmal da: eher Stimme als Brummen
+        x, y, z = np.log(m[i - 1 : i + 2])
+        T.append((i + 0.5 * (x - z) / (x - 2 * y + z)) * 44100 / 8192)
+    return T[:12]
+
+
+def ohne_brummen(a, T):
+    """Dauertöne schmal herausfiltern. Der Rest der Stimme bleibt"""
+    if not T or len(a) < 2048:
+        return a
+    n = len(a) + 44100
+    f = np.fft.rfftfreq(n, 1 / 44100)
+    g = np.ones(len(f))
+    for t in T:
+        g *= 1 - 0.99 * np.exp(-(((f - t) / 2.2) ** 2))
+    return np.fft.irfft(np.fft.rfft(a, n) * g, n)[: len(a)].astype(np.float32)
+
+
 def daempfung(s):
     """Wie weit Rauschen abgesenkt wird, als Faktor"""
     return 10 ** (-s['rausch'] / 20) if s else 1.0
@@ -211,6 +262,9 @@ def veredle(a, s):
     d = ausgleich(y, s)
     f = np.fft.rfftfreq(FENSTERLAENGE, 1 / 44100)
     g = 10 ** (np.interp(np.log2(np.maximum(f, 20)), np.log2(TERZ), d) / 20)
+    if s.get('weich'):
+        d = np.interp(np.log2(np.maximum(f, 20)), np.log2([k for k, _ in WEICH]), [v for _, v in WEICH])
+        g = g * 10 ** (d * s['weich'] / 20)
     X = _stft(y) * g
     # Zischlaute: Höhen nur dort zurücknehmen, wo sie gerade herausstechen
     P = np.abs(X) ** 2
@@ -284,14 +338,14 @@ def vorschlag(a):
     ab = float(np.sqrt((d[k] ** 2).mean()))
     z = float(-d[(TERZ >= 5000) & (TERZ <= 10000)].mean())
     L = []
-    r = int(round(min(24, max(0, (55 - m['abstand']) * 0.9))))
+    r = int(round(min(26, max(0, (68 - m['abstand']) * 0.9))))  # 68 dB Abstand: auch mit Kopfhörern kaum noch zu hören
     e = round(min(1, max(0.25, ab / 7)), 2)
     c = round(1.4 + min(1, max(0, (m['schwankung'] - 10) / 10)) * 1.6, 1)
     zi = round(min(1.8, max(0.4, 1 + z / 8)), 1)
     L.append(
         'Es rauscht kaum, die Rauschunterdrückung bleibt aus.'
         if r < 3
-        else f'Rauschen {"deutlich" if r > 14 else "etwas"} leiser gemacht ({r} dB).'
+        else f'Rauschen {"deutlich" if r > 22 else "etwas"} leiser gemacht ({r} dB).'
     )
     L.append(
         'Der Klang war schon ausgewogen, nur leicht angepasst.'

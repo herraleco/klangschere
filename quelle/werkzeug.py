@@ -6,7 +6,8 @@ Jede Funktion mit @weg beantwortet eine Anfrage der Oberfläche (siehe weiche.py
 
 import os, re, sys, json, time, threading, traceback, random, unicodedata, hashlib, shutil
 import numpy as np
-import umgebung as um, fenster, stimmen_ton as ton, stimmen_kurve as kurve, stimmen_zuordnen as zu, stimmen_klang as kl, bauen
+from concurrent.futures import ThreadPoolExecutor
+import umgebung as um, fenster, stimmen_ton as ton, stimmen_kurve as kurve, stimmen_zuordnen as zu, stimmen_klang as kl, bauen, stimme_wandeln as wandeln
 from weiche import Meldung, Datei, Roh, weg
 
 
@@ -240,6 +241,7 @@ def hole(pid):
             p.setdefault('aufnahmen', [])
             p.setdefault('frei', False)
             p.setdefault('fein', None)
+            p.setdefault('wandel', None)
             for x in p['saetze']:
                 x.setdefault('sag', x['text'])
                 x.setdefault('geprueft', False)
@@ -257,11 +259,12 @@ def hole(pid):
 
 
 VERLAUF = {}
+RECHNER = ThreadPoolExecutor(min(6, os.cpu_count() or 2))
 
 
 def stand_(p):
     """Teile des Projekts, die Rückgängig zurückholt"""
-    return [p['saetze'], p['start'], p['klang'], p.get('fein')]
+    return [p['saetze'], p['start'], p['klang'], p.get('fein'), p.get('wandel')]
 
 
 def werte(p):
@@ -329,27 +332,33 @@ RAUSCH = {}
 
 
 def rausch(p, f, a):
-    """Rauschbild der Aufnahme, aus der ein Versuch stammt. Alte Projekte ohne Aufnahme: aus dem Versuch selbst"""
+    """(Rauschbild, Dauertöne) der Aufnahme, aus der ein Versuch stammt. Alte Projekte ohne Aufnahme: aus dem Versuch selbst"""
     n = f.get('aufnahme')
     w = os.path.join(ordner(p['id']), n) if n else ''
     if not os.path.exists(w):
-        return kl.rauschbild(a)
+        return kl.rauschbild(a), []
     if (p['id'], n) not in RAUSCH:
         b = ton.lies(w)
-        RAUSCH[p['id'], n] = kl.rauschbild(b, zu.inseln(ton.pegel(b)))
+        T = kl.brummtoene(b)
+        b = kl.ohne_brummen(b, T)
+        RAUSCH[p['id'], n] = kl.rauschbild(b, zu.inseln(ton.pegel(b))), T
     return RAUSCH[p['id'], n]
 
 
 def klang(p, f):
-    """Ton eines Versuchs: entrauscht und mit angewandter Tonkurve"""
+    """Ton eines Versuchs: entrauscht, mit angewandter Tonkurve und veränderter Stimme"""
     s = werte(p)
-    k = (p['id'], f['datei'], s and s['rausch'], json.dumps(f['regler'], sort_keys=True))
+    w = p.get('wandel')
+    k = (p['id'], f['datei'], s and s['rausch'], json.dumps([f['regler'], w], sort_keys=True))
     if k not in BOGEN:
         if len(BOGEN) > 400:
             BOGEN.clear()
         a = ton.lies(pfad(p, f))
-        a = kl.entrausche(a, rausch(p, f, a), s) if s else a
-        BOGEN[k] = a if kurve.neutral(f['regler']) else kurve.biege(a, ton.HZ, analyse(p, f), f['regler'])
+        if s and s['rausch']:
+            R, T = rausch(p, f, a)
+            a = kl.entrausche(kl.ohne_brummen(a, T), R, s)
+        a = a if kurve.neutral(f['regler']) else kurve.biege(a, ton.HZ, analyse(p, f), f['regler'])
+        BOGEN[k] = wandeln.wandle(a, w)
     return BOGEN[k]
 
 
@@ -550,6 +559,7 @@ def abdruck(p):
             [
                 p['start'],
                 [p['klang'], p['fein']] if p.get('fein') else p['klang'],
+                *([p['wandel']] if p.get('wandel') else []),
                 [
                     [x['id'], x['text'], x['pause'], (f := gewaehlt(x)) and [f['datei'], f['teile'], f['regler']]]
                     for x in da(p)
@@ -576,7 +586,7 @@ def zeige(p):
 def api_neu(d):
     """Neues Projekt"""
     if not PROJEKTE:
-        fehl('Bitte zuerst einen Arbeitsordner wählen.')
+        fehl('Bitte zuerst einen Speicherort wählen.')
     S = []
     f = d.get('film') or None
     offen = bool(d.get('frei'))
@@ -618,8 +628,9 @@ def api_neu(d):
         'name': name,
         'film': f,
         'frei': offen,
-        'klang': 'klar',
+        'klang': 'weich',
         'fein': None,
+        'wandel': None,
         'start': 0.45,
         'video': None,
         'aufnahmen': [],
@@ -1012,12 +1023,12 @@ def api_pausen(pid, d):
 
 @weg('POST', '/api/klang/{pid}')
 def api_klang(pid, d):
-    """Klang des ganzen Tons: aus, klar, stark oder eigene Werte. Die Aufnahme selbst bleibt immer unverändert"""
+    """Klang des ganzen Tons: aus, weich, klar, stark oder eigene Werte. Die Aufnahme selbst bleibt immer unverändert"""
     p = hole(pid)
     with SCHLOSS:
         if 'fein' in d:
             merke(p)
-            p['fein'] = {k: zahl(d['fein'][k], *g) for k, g in kl.GRENZEN.items()}
+            p['fein'] = {k: zahl(d['fein'].get(k, 0), *g) for k, g in kl.GRENZEN.items()}
             p['klang'] = 'klar'
             sichere(p)
         elif d.get('stufe') not in kl.STUFEN:
@@ -1028,6 +1039,19 @@ def api_klang(pid, d):
             if d['stufe'] != 'aus' and not d.get('eigen'):
                 p['fein'] = None
             p['klang'] = d['stufe']
+            sichere(p)
+    return zeige(p)
+
+
+@weg('POST', '/api/wandel/{pid}')
+def api_wandel(pid, d):
+    """Stimme verändern, für das ganze Projekt. Die Aufnahme selbst bleibt immer unverändert"""
+    p = hole(pid)
+    w = wandeln.pruefe(d.get('w'))
+    with SCHLOSS:
+        if w != p['wandel']:
+            merke(p)
+            p['wandel'] = w
             sichere(p)
     return zeige(p)
 
@@ -1059,7 +1083,7 @@ def api_auto(pid, d):
     f, L = kl.vorschlag(roh_ton(bild(p)))
     with SCHLOSS:
         merke(p)
-        p['fein'] = f
+        p['fein'] = {**f, 'weich': 0.6}
         p['klang'] = 'klar'
         if d.get('pausen'):
             E, X = finde_stille(p, 0.9, 0.7, 0)
@@ -1217,7 +1241,7 @@ def api_zurueck(pid, d):
     if V[a]:
         with SCHLOSS:
             V[b].append(json.dumps(stand_(p)))
-            p['saetze'], p['start'], p['klang'], p['fein'] = json.loads(V[a].pop())
+            p['saetze'], p['start'], p['klang'], p['fein'], p['wandel'] = json.loads(V[a].pop())
             sichere(p)
     return zeige(p)
 
@@ -1255,6 +1279,8 @@ def gesamt(p, ziel):
     L = [x for x in da(p) if x['fassungen']]
     if not L:
         fehl('Es gibt noch keinen Ton.')
+    if p.get('wandel'):  # rechnet länger, deshalb mehrere Sätze gleichzeitig
+        list(RECHNER.map(lambda x: klang(p, gewaehlt(x)), L))
     S = [stuecke(p, x) for x in L]
     r = os.path.join(ordner(p['id']), 'raumton.wav')
     a, Z = ton.setze(
@@ -1422,6 +1448,13 @@ def api_vertonen(pid):
         'datei': os.path.basename(f),
         'hinweis': f'Der Ton ist {l:.1f} Sekunden länger als das Bild.'.replace('.', ',', 1) if l > 0.3 else '',
     }
+
+
+@weg('GET', '/api/neu')
+def api_was_neu():
+    """Was ist neu: der Text aus CHANGELOG.md"""
+    with open(os.path.join(um.HIER if um.FEST else os.path.dirname(um.HIER), 'CHANGELOG.md'), encoding='utf8') as h:
+        return {'text': h.read()}
 
 
 @weg('POST', '/api/lizenzen')

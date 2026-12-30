@@ -266,14 +266,16 @@ function maleLive() {
 const KLANGREGLER = [
   ['rausch', 'Rauschunterdrückung', 0, 30, 1, v => v ? '−' + v + ' dB' : 'aus'],
   ['eq', 'Klarheit', 0, 1, .05, v => Math.round(v * 100) + ' %'],
+  ['weich', 'Weicher, weniger Höhen', 0, 1, .05, v => v ? Math.round(v * 100) + ' %' : 'aus'],
   ['zisch', 'Zischlaute zähmen', 0, 2, .1, v => Math.round(v * 100) + ' %'],
   ['komp', 'Gleichmäßige Lautstärke', 1, 4, .1, v => v > 1 ? komma(v) + ' : 1' : 'aus'],
   ['atem', 'Atmer leiser', 0, 20, 1, v => v ? '−' + v + ' dB' : 'aus'],
   ['laut', 'Lautstärke am Ende', -24, -12, 1, v => mitVorzeichen(v, 0) + ' LUFS']
 ];
 const KLANGSTUFEN = {
-  klar: { rausch: 12, eq: .7, zisch: 1, komp: 2, atem: 9, laut: -16 },
-  stark: { rausch: 20, eq: 1, zisch: 1, komp: 3, atem: 15, laut: -16 }
+  weich: { rausch: 18, eq: .35, zisch: 1.5, komp: 1.5, atem: 8, laut: -16, weich: 1 },
+  klar: { rausch: 18, eq: .7, zisch: 1, komp: 2, atem: 9, laut: -16 },
+  stark: { rausch: 26, eq: 1, zisch: 1, komp: 3, atem: 15, laut: -16 }
 };
 let messung = null;
 let messungNr = 0;
@@ -301,20 +303,21 @@ function nachSetzen(neu) {
     stille = null;
     messung = null;
     $('stillefeld').hidden = true;
-    $('klangfeld').hidden = true;
+    $('klangfeld').hidden = $('wandlerfeld').hidden = true;
     $('kl-bericht').textContent = '';
     $('kl-pausen').checked = !!satzprojekt.frei && !satzprojekt.offen;
     spektren.clear();
   }
   const an = !!satzprojekt.fein && satzprojekt.klang !== 'aus';
   const W = satzprojekt.fein || KLANGSTUFEN[satzprojekt.klang] || KLANGSTUFEN.klar;
+  zeigeWandler();
   const offen = !$('klangfeld').hidden;
   $('k-klang').setAttribute('aria-pressed', an);
   $('k-klang').setAttribute('aria-expanded', offen);
   $('k-klang').textContent = an ? 'Eigener …' : 'Einstellen …';
   for (const [k] of KLANGREGLER) {
     if (document.activeElement !== $('kl-' + k) || neu) {
-      $('kl-' + k).value = W[k];
+      $('kl-' + k).value = W[k] ?? 0;
       zeigeWert(k);
     }
   }

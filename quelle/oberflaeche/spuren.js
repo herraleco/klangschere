@@ -2497,6 +2497,7 @@ const MehrspurEditor = (() => {
   /** Aufnahme beenden und als Clip einsetzen */
   async function aufnahmeEnde(verwerfen) {
     const N = laufendeAufnahme;
+    let rauschenWeg = null;
     if (!N || N.zu) return;
     N.zu = true;
     N.m.zu();
@@ -2526,6 +2527,7 @@ const MehrspurEditor = (() => {
           melde(r.hinweise.join(' '), true);
         } else {
           zeigeHinweis('Aufgenommen. Leertaste spielt sie ab, Strg+Z nimmt sie zurück.');
+          rauschenWeg = r.quelle.dauer > 3 && N.s;
         }
       } else {
         Object.assign(projekt, JSON.parse(N.alt));
@@ -2537,6 +2539,27 @@ const MehrspurEditor = (() => {
     nachAenderung();
     if ($('sp-feld').dataset.art === 'aufnahme') {
       probeAn();
+    }
+    if (rauschenWeg) {
+      await entrauscheNeue(rauschenWeg);
+    }
+  }
+
+  /** Nach der ersten Aufnahme einer Spur das Rauschen leiser machen. Wer am Klang schon etwas eingestellt hat, behält das */
+  async function entrauscheNeue(id) {
+    const s = spurMitId(id);
+    if (!s || s.fx.an || s.fx.rausch) return;
+    try {
+      await sichern();
+      const r = await api('/api/spur/vorschlag/' + projekt.id, { spur: id });
+      const t = spurMitId(id);
+      if (!t || t.fx.an || laufendeAufnahme || r.fx.rausch < 3) return;
+      aendere('Rauschen leiser', () => {
+        spurMitId(id).fx = { ...spurMitId(id).fx, an: true, rausch: r.fx.rausch };
+      });
+      zeigeHinweis('Aufgenommen, das Rauschen wird leiser gemacht. Ändern kannst du das links bei „Klang“.');
+    } catch (e) {
+      console.error(e);
     }
   }
 
@@ -2893,6 +2916,10 @@ const MehrspurEditor = (() => {
     ];
   }
 
+  let wandlerOffen = false;
+  let wandlerNr = 0;
+  let wandlerKette = Promise.resolve();
+
   /** Seitenfeld zu gewählten Clips */
   function feldClip(G) {
     const c = G[0].c;
@@ -2959,6 +2986,7 @@ const MehrspurEditor = (() => {
           return y.stumm = v;
         });
       })), knopf('Verdoppeln', verdopple)),
+      wandlerteil(G),
       ...(V
         ? []
         : [el('details', { className: 'mehr' }, el('summary', { textContent: 'Tempo, Tonhöhe, rückwärts' }), el('label', {
@@ -2999,6 +3027,55 @@ const MehrspurEditor = (() => {
         className: 'still'
       }))
     ];
+  }
+
+  /** Aufklappfeld „Stimme verändern“. Gilt für alle Stücke derselben Aufnahme, damit eine Figur überall gleich klingt */
+  function wandlerteil(G) {
+    const D = el('details', { className: 'mehr', open: wandlerOffen }, el('summary', { textContent: 'Stimme verändern' }));
+    const id = G[0].c.id;
+    const Q = [...new Set(G.map(x => x.c.q))];
+    const baue = async () => {
+      if (!D.open || D.children.length > 1) return;
+      const f = await wandlerfeld(projekt.quellen[Q[0]]?.wandel?.w, w => {
+        const auftrag = ++wandlerNr;
+        wandlerKette = wandlerKette.then(() => auftrag === wandlerNr && wandle(id, w));
+      });
+      D.append(f, el('p', { className: 'leise', textContent: 'Gilt für alle Stücke dieser Aufnahme. Betonung und Länge bleiben, das Original auch.' }));
+    };
+    D.ontoggle = () => {
+      wandlerOffen = D.open;
+      baue().catch(e => melde(e.message, true));
+    };
+    if (wandlerOffen) {
+      baue().catch(e => melde(e.message, true));
+    }
+    return D;
+  }
+
+  /** Stimme der Aufnahme ändern, zu der dieser Clip gehört, und kurz vorspielen */
+  async function wandle(id, w) {
+    const x = finde(id);
+    if (!x) return;
+    const alt = x.c.q;
+    zeigeHinweis('Die Stimme wird verändert …');
+    anhalten();
+    try {
+      const r = await api('/api/spur/wandel/' + projekt.id, { q: alt, w });
+      projekt.quellen[r.q] = r.quelle;
+      aendere('Stimme verändern', () => {
+        for (const s of projekt.spuren) {
+          for (const c of s.clips) {
+            if (c.q === alt) {
+              c.q = r.q;
+            }
+          }
+        }
+      });
+      zeichneSeitenfeld();
+      zeigeHinweis(w ? 'Fertig. Leertaste spielt ab, Strg+Z nimmt es zurück.' : 'Wieder deine eigene Stimme.');
+    } catch (e) {
+      melde(e.message, true);
+    }
   }
 
   /** Tempo, Tonhöhe oder rückwärts auf einen Clip anwenden */
